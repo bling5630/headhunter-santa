@@ -6,6 +6,7 @@
   var LIST_KEY = "headhunter-santa-list";
   var MAX_LIST = 20;
   var SVG = "http://www.w3.org/2000/svg";
+  var NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   var body = document.body;
@@ -18,6 +19,7 @@
   var status = document.getElementById("status");
 
   var currentAd = window.SantaSamples.naughty.ad;
+  var onOpening = true;
   var run = 0; // increases on every screen change, so old timers stop
 
   // ---------- Judging ----------
@@ -56,6 +58,13 @@
         return row && typeof row.title === "string" &&
           Number.isInteger(row.score) && row.score >= 0 && row.score <= 10 &&
           (row.verdict === "naughty" || row.verdict === "nice");
+      }).map(function (row) {
+        return {
+          title: row.title,
+          score: row.score,
+          verdict: row.verdict,
+          note: typeof row.note === "string" ? row.note : ""
+        };
       }).slice(0, MAX_LIST);
     } catch (error) {
       return [];
@@ -74,7 +83,13 @@
     var list = loadList();
     var previous = list[0] || null;
     var rest = list.filter(function (row) { return row.title !== title; });
-    rest.unshift({ title: title, score: answer.score, verdict: answer.verdict });
+    var better = previous && previous.title !== title && previous.score < answer.score;
+    rest.unshift({
+      title: title,
+      score: answer.score,
+      verdict: answer.verdict,
+      note: (better ? "Was a " + previous.score + ". " : "") + (answer.listNote || "")
+    });
     saveList(rest);
     return previous && previous.title !== title ? previous : null;
   }
@@ -104,6 +119,7 @@
 
   function show(options) {
     run += 1;
+    onOpening = Boolean(options.opening);
     stopVoice();
     body.dataset.mood = options.mood;
     body.dataset.scene = options.scene || "calm";
@@ -140,10 +156,19 @@
     return box;
   }
 
+  // "Pay: ..." becomes a bold label and the rest of the line.
+  function labelled(decorate) {
+    return function (line) {
+      var match = /^(Pay|Hours|Also):/.exec(line);
+      if (!match) { return decorate(line); }
+      return [el("strong", "", match[0])].concat(decorate(line.slice(match[0].length)));
+    };
+  }
+
   function plain(line) { return [line]; }
 
-  function highlighter(reasons) {
-    var quotes = reasons.map(function (r) { return r.quote; }).filter(Boolean);
+  function highlighter(answer) {
+    var quotes = answer.marks || answer.reasons.map(function (r) { return r.quote; }).filter(Boolean);
     return function (line) {
       var parts = [];
       var rest = line;
@@ -153,7 +178,7 @@
           var at = rest.toLowerCase().indexOf(quote.toLowerCase());
           if (at !== -1 && (!best || at < best.at)) { best = { at: at, length: quote.length }; }
         });
-        if (!best) { break; }
+        if (!best || !best.length) { break; }
         if (best.at) { parts.push(rest.slice(0, best.at)); }
         parts.push(el("mark", "", rest.slice(best.at, best.at + best.length)));
         rest = rest.slice(best.at + best.length);
@@ -174,7 +199,7 @@
   }
 
   function sampleTag() {
-    return el("p", "sample-tag", "Sample ad, prepared answer");
+    return el("p", "sample-tag", "Sample answer");
   }
 
   // ---------- Screens ----------
@@ -209,8 +234,7 @@
     }
 
     var note = el("p", "note", [
-      el("strong", "", "Early version: "),
-      "Santa's real brain isn't connected yet. He can only judge the two sample ads. ",
+      "Early version: Santa can judge only the two sample ads. ",
       "Please don't paste real candidate or client data."
     ]);
     note.id = "ad-note";
@@ -219,14 +243,13 @@
       heading,
       box,
       error,
-      el("div", "row", [ask, el("span", "aside", "He is honest. You may cry.")]),
-      el("div", "row samples", [
-        el("span", "", "Try a sample:"),
-        button("Naughty ad", "small", load("naughty")),
-        button("Nice ad", "small", load("nice")),
-        button("Santa's list", "small", function () { currentAd = box.value; listScreen(); })
-      ]),
-      note
+      el("div", "row ask", [ask, el("span", "aside", "He is honest. You may cry.")]),
+      note,
+      el("p", "links", [
+        button("Naughty sample", "link", load("naughty")),
+        button("Nice sample", "link", load("nice")),
+        button("Santa's list", "link", function () { currentAd = box.value; listScreen(); })
+      ])
     );
 
     form.addEventListener("submit", function (event) {
@@ -246,6 +269,7 @@
       says: "Ho ho… oh. A recruiter. Show me your job ad. I have read worse. Probably.",
       elf: "Psst. Put the salary in!",
       content: [form],
+      opening: true,
       focus: focusBox !== undefined
     });
     if (focusBox === "gap") {
@@ -287,13 +311,15 @@
   function readingScreen(ad, answer) {
     var sample = findSample(ad);
     var cane = candyCane();
+    var tag = sampleTag();
+    tag.classList.add("reading-tag");
     var checks = el("ul", "checks");
     var id = show({
       mood: "reading",
-      says: "Hmm. Let me find my glasses. And my patience.",
+      says: sample.reading,
       elf: "Uh-oh. He put his glasses on.",
       content: [
-        sampleTag(),
+        tag,
         el("h2", "", "Santa is reading…"),
         el("h3", "", titleOf(ad)),
         adText(withoutTitle(ad), plain),
@@ -309,11 +335,14 @@
 
     (function tick() {
       if (id !== run) { return; }
-      var due = Math.min(sample.checks.length, Math.floor(percent / 28));
-      while (checks.children.length < due) {
-        var item = sample.checks[checks.children.length];
-        checks.append(el("li", "", [item[0] + " ", el("strong", "", item[1])]));
-      }
+      sample.checks.forEach(function (check, index) {
+        if (percent >= 5 + index * 28 && !checks.children[index]) {
+          checks.append(el("li", "", check[0]));
+        }
+        if (percent >= 28 + index * 28 && checks.children[index].children.length === 0) {
+          checks.children[index].append(" ", el("strong", "", check[1]));
+        }
+      });
       if (percent >= 100) {
         setTimeout(function () { if (id === run) { verdictScreen(ad, answer); } }, 500);
         return;
@@ -332,6 +361,18 @@
     ]);
   }
 
+  function arrow() {
+    var svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 52 22");
+    svg.setAttribute("class", "arrow");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "to");
+    var line = document.createElementNS(SVG, "path");
+    line.setAttribute("d", "M3 11h45M36 3l12 8-12 8");
+    svg.append(line);
+    return svg;
+  }
+
   function verdictScreen(ad, answer) {
     var nice = answer.verdict === "nice";
     var title = titleOf(ad);
@@ -340,7 +381,7 @@
     var reasons = el("ul", "reasons " + answer.verdict);
     answer.reasons.forEach(function (reason) {
       reasons.append(el("li", "", [
-        el("strong", "", "“" + reason.quote + "”"),
+        el("strong", "", reason.title || "“" + reason.quote + "”"),
         el("span", "", reason.comment)
       ]));
     });
@@ -348,15 +389,15 @@
     var content = [
       el("div", "verdict-top", [sampleTag(), stamp(answer)]),
       el("h2", "", title),
-      adText(withoutTitle(ad), highlighter(answer.reasons))
+      adText(withoutTitle(ad), labelled(highlighter(answer)))
     ];
     content[2].classList.add(answer.verdict);
-    content.push(reasons);
+    if (answer.reasons.length) { content.push(reasons); }
 
     if (nice && previous) {
       content.push(el("p", "then-now", [
         el("span", previous.verdict, "Last time: " + previous.score),
-        el("span", "arrow", "→"),
+        arrow(),
         el("span", answer.verdict, "Now: " + answer.score)
       ]));
     }
@@ -373,8 +414,10 @@
     show({
       mood: nice ? "happy" : "angry",
       scene: nice ? "nice" : "naughty",
-      says: answer.roast,
-      elf: nice ? "A " + answer.score + "! Presents for HR!" : "Coal is ready, boss!",
+      says: nice && previous && previous.score < answer.score && answer.roastAgain
+        ? answer.roastAgain.replace("{last}", String(previous.score))
+        : answer.roast,
+      elf: nice ? "A " + NUMBERS[answer.score] + "! Presents for HR!" : "Coal is ready, boss!",
       voice: true,
       content: content
     });
@@ -392,7 +435,7 @@
       content: [
         el("p", "sample-tag", "Santa's version (sample)"),
         el("h2", "", gaps(titleOf(rewrite))),
-        adText(withoutTitle(rewrite), gaps),
+        adText(withoutTitle(rewrite), labelled(gaps)),
         el("p", "gap-help", "Pink gaps are facts Santa doesn't know. He won't make them up, so you fill them in."),
         el("div", "row actions", [
           button("Fill the gaps and ask again", "main", function () {
@@ -409,12 +452,12 @@
             }, function () {
               copied.textContent = "This browser blocked copying. Select the text and copy it yourself.";
             });
-          }),
-          button("See a filled-in sample", "", function () {
-            currentAd = window.SantaSamples.nice.ad;
-            openingScreen("box");
           })
         ]),
+        el("p", "links", button("See a filled-in sample", "link", function () {
+          currentAd = window.SantaSamples.nice.ad;
+          openingScreen("box");
+        })),
         copied
       ]
     });
@@ -447,21 +490,24 @@
 
   function listScreen() {
     var list = loadList();
-    var content = [el("h2", "fancy", "Santa's list")];
-    if (list.length) {
-      var rows = el("ul", "santa-list");
-      list.forEach(function (row) {
-        rows.append(el("li", "", [
-          el("span", "list-title", row.title),
-          el("span", "list-score", row.score + "/10"),
-          el("span", "list-verdict " + row.verdict, row.verdict === "nice" ? "Nice" : "Naughty")
-        ]));
-      });
-      content.push(rows);
-    } else {
-      content.push(el("p", "", "The list is empty. Very suspicious."));
-    }
-    content.push(el("p", "note", "For now these are sample ads only. The list is kept in this browser and nowhere else."));
+    var rows = el("ul", "santa-list");
+    (list.length ? list : window.SantaSamples.exampleList).forEach(function (row) {
+      rows.append(el("li", "", [
+        el("span", "list-ad", [
+          el("strong", "list-title", row.title),
+          el("span", "list-note", row.note)
+        ]),
+        el("span", "list-score", row.score + "/10"),
+        el("span", "list-verdict " + row.verdict, row.verdict === "nice" ? "Nice" : "Naughty")
+      ]));
+    });
+    var content = [
+      el("h2", "fancy", "Santa's list"),
+      rows,
+      el("p", "note", list.length
+        ? "Only ads judged in this browser. The list stays here and nowhere else."
+        : "These five are made-up examples. Your own ads will take their place.")
+    ];
     var actions = el("div", "row actions", [
       button("Judge a new ad", "main", function () { openingScreen("box"); })
     ]);
@@ -484,6 +530,7 @@
 
   function stopVoice() {
     body.classList.remove("speaking");
+    window.SantaMusic.setQuiet(false);
     voiceButton.textContent = "Hear Santa say it";
     if ("speechSynthesis" in window) { window.speechSynthesis.cancel(); }
   }
@@ -511,10 +558,35 @@
     words.onend = words.onerror = stopVoice;
     window.speechSynthesis.speak(words);
     body.classList.add("speaking");
+    window.SantaMusic.setQuiet(true);
     voiceButton.textContent = "Stop";
   });
   if ("speechSynthesis" in window) { window.speechSynthesis.getVoices(); }
   window.addEventListener("pagehide", stopVoice);
+
+  // ---------- Music ----------
+
+  (function music() {
+    var toggle = document.getElementById("music-button");
+    var label = document.getElementById("music-label");
+    var decided = false; // true once the tune has started or the button was used
+
+    window.SantaMusic.whenChanged(function (on) {
+      toggle.setAttribute("aria-pressed", String(on));
+      label.textContent = on ? "Music on" : "Music off";
+    });
+    toggle.addEventListener("click", function () {
+      decided = true;
+      if (window.SantaMusic.isPlaying()) { window.SantaMusic.stop(); } else { window.SantaMusic.play(); }
+    });
+    // The first click on the opening page starts the tune, once.
+    document.addEventListener("click", function (event) {
+      if (decided || !onOpening || toggle.contains(event.target)) { return; }
+      decided = true;
+      window.SantaMusic.play();
+    }, true);
+    window.addEventListener("pagehide", window.SantaMusic.stop);
+  })();
 
   // ---------- Fairy lights ----------
 
@@ -523,24 +595,17 @@
     var colours = ["#ffd23f", "#ff4fa0", "#58c4ff", "#7ddb57"];
     var wire = document.createElementNS(SVG, "path");
     var d = "M0 6";
-    for (var x = 0; x < 2560; x += 80) { d += "q40 34 80 0"; }
+    for (var i = 0; i < 32; i += 1) { d += "q40 " + (i % 2 ? 44 : 26) + " 80 0"; }
     wire.setAttribute("d", d);
     wire.setAttribute("class", "wire");
     svg.append(wire);
-    for (var i = 0; i < 64; i += 1) {
-      var bulb = document.createElementNS(SVG, "g");
-      var low = i % 2 === 1;
-      bulb.setAttribute("transform", "translate(" + (i * 40) + " " + (low ? 23 : 6) + ")");
+    for (i = 0; i < 32; i += 1) {
+      var bulb = document.createElementNS(SVG, "circle");
+      bulb.setAttribute("cx", String(40 + i * 80));
+      bulb.setAttribute("cy", i % 2 ? "36" : "27");
+      bulb.setAttribute("r", "10.5");
+      bulb.setAttribute("fill", colours[i % 4]);
       bulb.setAttribute("class", "bulb blink-" + (i % 4));
-      var cap = document.createElementNS(SVG, "rect");
-      cap.setAttribute("x", "-4"); cap.setAttribute("y", "-1");
-      cap.setAttribute("width", "8"); cap.setAttribute("height", "8");
-      cap.setAttribute("fill", "#2a0a10");
-      var glass = document.createElementNS(SVG, "path");
-      glass.setAttribute("d", "M-6 7h12c5 9 0 17-6 20c-6-3-11-11-6-20z");
-      glass.setAttribute("fill", colours[i % 4]);
-      glass.setAttribute("class", "glass");
-      bulb.append(cap, glass);
       svg.append(bulb);
     }
   })();

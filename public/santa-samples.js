@@ -1,5 +1,5 @@
-// Two prepared sample ads and Santa's prepared answers.
-// Nothing here is a live judgement: the real AI will replace this file later.
+// Two prepared sample ads and Santa's prepared answers, plus five example list rows.
+// Nothing here is a live judgement: the real AI will replace the answers later.
 (function () {
   "use strict";
 
@@ -14,16 +14,17 @@
   var niceAd = [
     "Office Manager",
     "",
-    "You keep our office running: suppliers, supplies, visitors and the calendar. You have done a similar job for at least two years.",
+    "You keep our office running: suppliers, supplies, visitors and the calendar. You have done a similar job for at least two years and you like things in order.",
     "",
     "Pay: $4,200 to $4,800 gross a month",
-    "Hours: Monday to Friday, 9 to 5. One evening event a month, paid as overtime.",
+    "Hours: Monday to Friday. One evening event a month, paid as overtime",
     "Also: free fruit on Tuesdays."
   ].join("\n");
 
   window.SantaSamples = {
     naughty: {
       ad: naughtyAd,
+      reading: "Hmm. “Rock star.” For an office job. Elves, bring the coal.",
       checks: [
         ["Checking for a salary…", "none found"],
         ["Counting rock stars…", "one"],
@@ -32,29 +33,30 @@
       answer: {
         score: 2,
         verdict: "naughty",
-        roast: "A junior role asking for ten years of experience? Your ad wants a unicorn with a crystal ball, and it pays in Tuesday fruit. Even the bananas are unimpressed.",
+        roast: "Ho ho NO. Ten years of experience for a junior job? And the salary is “competitive”. Competitive with what, a sack of coal?",
+        listNote: "No salary, one rock star.",
+        marks: ["Rock star", "family", "junior", "10 years of experience", "Competitive salary", "evenings and weekends when needed"],
         reasons: [
-          { quote: "10 years of experience", comment: "For a “Junior” job? Pick one." },
-          { quote: "Competitive salary", comment: "Competitive with what? Write the number." },
+          { quote: "10 years of experience", title: "“Junior” with “10 years of experience”", comment: "Pick one." },
+          { quote: "Competitive salary", comment: "Write the number." },
           { quote: "Rock star", comment: "You need someone who orders the printer paper." },
-          { quote: "evenings and weekends when needed", comment: "How often? Is it paid?" }
+          { quote: "evenings and weekends when needed", title: "“Evenings and weekends when needed”", comment: "How often? Is it paid?" }
         ],
         // [square brackets] mark facts Santa does not know.
         rewrite: [
-          "Office Manager – [location]",
+          "Office Manager",
           "",
-          "We are a [number]-person team at [company name], looking for someone with [how many years?] of experience in office administration.",
+          "You keep our office running: suppliers, supplies, visitors and the calendar. You have done a similar job for [how many years?] and you like things in order.",
           "",
-          "Pay: [salary range]",
-          "Hours: [hours per week]. Evening or weekend work: [how often, and how is it paid?]",
-          "Also: free fruit on Tuesdays.",
-          "",
-          "To apply, send your CV to [contact] by [deadline]."
+          "Pay: [monthly salary range?]",
+          "Hours: Monday to Friday. Evening work [how often, and how is it paid?]",
+          "Also: free fruit on Tuesdays."
         ].join("\n")
       }
     },
     nice: {
       ad: niceAd,
+      reading: "Hmm. A number next to the word “Pay”. Elves, hold the coal.",
       checks: [
         ["Checking for a salary…", "a real one!"],
         ["Counting rock stars…", "zero"],
@@ -63,14 +65,20 @@
       answer: {
         score: 9,
         verdict: "nice",
-        roast: "Well, well. A real salary! Real hours! Nobody has to be a ninja. I came here to shout, and now I need to sit down.",
-        reasons: [
-          { quote: "$4,200 to $4,800 gross a month", comment: "A number. Two, even. Beautiful." },
-          { quote: "paid as overtime", comment: "The elves are taking notes." },
-          { quote: "suppliers, supplies, visitors and the calendar", comment: "An actual job, in actual words." }
-        ],
+        roast: "Well, well. A real salary! And real hours! I came here to shout. I need to sit down.",
+        // Used only when the previous ad in this browser scored lower.
+        roastAgain: "Well, well. A real salary! Last time you got a {last}. You listened. I need to sit down.",
+        listNote: "Has the salary and the hours.",
+        reasons: [],
         rewrite: ""
       }
-    }
+    },
+    exampleList: [
+      { title: "Office Manager", score: 9, verdict: "nice", note: "Was a 2. Added the salary and the hours." },
+      { title: "Sales Ninja", score: 3, verdict: "naughty", note: "It is a phone sales job." },
+      { title: "Payroll Specialist", score: 8, verdict: "nice", note: "Clear tasks, clear pay, no poems." },
+      { title: "Marketing Guru (unpaid)", score: 1, verdict: "naughty", note: "Gurus also eat." },
+      { title: "Java Developer", score: 4, verdict: "naughty", note: "Lists 31 required skills." }
+    ]
   };
 })();
