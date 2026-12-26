@@ -42,7 +42,7 @@ The tests use a pretend AI and a fake gateway. They cost nothing.
 | `SANTA_PORT` | `8765` | `8080` | Port |
 | `SANTA_ORIGIN` | this computer | `https://<your-sprite>.sprites.app` | The one https address the page is opened from, needed when `SANTA_HOST` is changed |
 | `SANTA_DATA_DIR` | `data` | default | Folder for the daily count |
-| `SANTA_VISITOR_HEADER` | empty | default | Proxy header with the visitor's address. Set it only after proving that visitors cannot fake it |
+| `SANTA_VISITOR_HEADER` | empty | `fly-client-ip` | Proxy header with the visitor's address. Set it only after proving that visitors cannot fake it |
 
 ## Update the Sprite
 
