@@ -46,10 +46,10 @@
         rewrite: [
           "Office Manager",
           "",
-          "You keep our office running: suppliers, supplies, visitors and the calendar. You have done a similar job for [how many years?] and you like things in order.",
+          "You will [what are the main tasks?]. You have [how many years?] of experience.",
           "",
           "Pay: [monthly salary range?]",
-          "Hours: Monday to Friday. Evening work [how often, and how is it paid?]",
+          "Hours: [which days and times?] Evenings and weekends when needed: [how often, and how is it paid?]",
           "Also: free fruit on Tuesdays."
         ].join("\n")
       }
