@@ -97,7 +97,7 @@ test("bad requests never reach the AI or the daily count", async (t) => {
     expectError(await s.post(body), 400, "bad_request");
   }
   expectError(await s.post({ ad: " \n\u200b " }), 400, "empty_ad");
-  expectError(await s.post({ ad: "x".repeat(6001) }), 413, "too_long");
+  expectError(await s.post({ ad: "x".repeat(10001) }), 413, "too_long");
   expectError(await s.post({ ad: "x".repeat(200000) }), 413, "too_long");
   for (const type of ["text/plain", "", "application/x-www-form-urlencoded", "application/json, text/plain"]) {
     expectError(await s.post({ ad: AD }, { "Content-Type": type }), 415, "wrong_type");
@@ -123,8 +123,8 @@ test("an oversize body without a stated length is refused too", async (t) => {
 
 test("the longest allowed ad fits, also in three-byte letters", async (t) => {
   const s = await startServer(t, { ask: async () => answer({ verdict: "nice", score: 6, reasons: [], rewrite: "" }) });
-  assert.equal((await s.post({ ad: "語".repeat(6000) })).status, 200);
-  assert.equal((await s.post({ ad: "\n\"".repeat(3000) + "" })).status, 200);
+  assert.equal((await s.post({ ad: "語".repeat(10000), last: { title: "語".repeat(80), score: 10 } })).status, 200);
+  assert.equal((await s.post({ ad: "\n\"".repeat(5000) })).status, 200);
 });
 
 test("other websites cannot use the server", async (t) => {
@@ -269,7 +269,7 @@ test("the real program starts, stops and keeps the count", async (t) => {
 test("the pretend AI always passes the same checks as the real one", async () => {
   const pretend = createPretendBrain({ delayMs: 0 });
   const signal = new AbortController().signal;
-  for (const ad of [AD, "Clerk", "x".repeat(6000), "Chef\n\nPay: €2,000 a month", "Guru wanted", "Line\n".repeat(1000), "語".repeat(6000), "Manager 650 000 Ft"]) {
+  for (const ad of [AD, "Clerk", "x".repeat(10000), "Chef\n\nPay: €2,000 a month", "Guru wanted", "Line\n".repeat(1000), "語".repeat(10000), "Manager 650 000 Ft"]) {
     const checked = checkAnswer(await pretend.ask({ ad, last: null }, signal), ad);
     assert.match(checked.roast, /pretend/);
   }

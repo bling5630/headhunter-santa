@@ -5,7 +5,7 @@
 
   var LIST_KEY = "headhunter-santa-list";
   var MAX_LIST = 20;
-  var MAX_AD = 6000;
+  var MAX_AD = 10000;
   var SERVER_SECONDS = 25; // the server gives up after this long
   var TAGS = { sample: "Sample answer", pretend: "Pretend answer", openrouter: "Santa's AI answer" };
   var SVG = "http://www.w3.org/2000/svg";
@@ -293,7 +293,7 @@
       }
       if (box.value.length > MAX_AD) {
         error.textContent = "That is " + box.value.length.toLocaleString("en") +
-          " characters. Santa reads 6,000 at most. Cut the poems.";
+          " characters. Santa reads 10,000 at most. Cut the poems.";
         box.focus();
         return;
       }
@@ -554,7 +554,7 @@
   // What went wrong, in Santa's words: [he says, the elf says, title, what to do].
   var PROBLEMS = {
     too_long: ["This is not an ad. This is a novel.", "My arms hurt.", "The ad is too long",
-      "Santa reads 6,000 characters at most. Please make it shorter."],
+      "Santa reads 10,000 characters at most. Please make it shorter."],
     empty_ad: ["You gave me an empty page. Bold.", "Did it melt?", "The page is empty", "Put a job ad in the box."],
     too_many: ["Enough! I also have other people to insult.", "He needs a cookie.", "Santa needs a break",
       "You can show him five ads in ten minutes. {wait}"],
