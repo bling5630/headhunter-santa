@@ -5,6 +5,9 @@
 
   var LIST_KEY = "headhunter-santa-list";
   var MAX_LIST = 20;
+  var MAX_AD = 6000;
+  var SERVER_SECONDS = 25; // the server gives up after this long
+  var TAGS = { sample: "Sample answer", pretend: "Pretend answer", openrouter: "Santa's AI answer" };
   var SVG = "http://www.w3.org/2000/svg";
   var NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -20,6 +23,7 @@
 
   var currentAd = window.SantaSamples.naughty.ad;
   var onOpening = true;
+  var mode = ""; // "pretend" or "openrouter", told by the server
   var run = 0; // increases on every screen change, so old timers stop
 
   // ---------- Judging ----------
@@ -37,15 +41,39 @@
     });
   }
 
-  // The one function the real AI will replace. It resolves to
-  // {score, verdict, roast, reasons: [{quote, comment}], rewrite}
-  // and rejects when Santa cannot judge the ad.
+  // Sends an ad to Santa's server. Resolves to {mode, answer} or rejects with
+  // {code, wait}. The server has already checked the answer.
   function judge(ad) {
-    var sample = findSample(ad);
-    if (!sample) {
-      return Promise.reject(new Error("not-connected"));
+    var last = loadList()[0];
+    var stop = new AbortController();
+    var timer = setTimeout(function () { stop.abort(); }, (SERVER_SECONDS + 7) * 1000);
+    return fetch("api/judge", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "omit",
+      redirect: "error",
+      signal: stop.signal,
+      body: JSON.stringify({ ad: ad, last: last ? { title: last.title.slice(0, 80), score: last.score } : null })
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (response.ok && data.answer) { return data; }
+        throw { code: data.error || "ai_failed", wait: Number(response.headers.get("Retry-After")) || 0 };
+      });
+    }).catch(function (error) {
+      if (stop.signal.aborted) { throw { code: "too_slow", wait: 0 }; }
+      throw error.code && typeof error.code === "string" ? error : { code: "offline", wait: 0 };
+    }).finally(function () { clearTimeout(timer); });
+  }
+
+  function privacyNote() {
+    if (mode === "openrouter") {
+      return "Your ad goes to OpenRouter and to Anthropic, the company running the model. " +
+        "So does the title and score of your last ad. Please don't paste personal data.";
     }
-    return Promise.resolve(sample.answer);
+    return (mode === "pretend"
+      ? "Pretend mode: the real AI is off, so answers to your own ads are only pretend. Once it is on, "
+      : "") + (mode ? "ads go" : "Ads go") +
+      " to OpenRouter and the company running the model. Please don't paste personal data.";
   }
 
   // ---------- Santa's list (this browser only) ----------
@@ -83,7 +111,9 @@
     var list = loadList();
     var previous = list[0] || null;
     var rest = list.filter(function (row) { return row.title !== title; });
-    var better = previous && previous.title !== title && previous.score < answer.score;
+    // The same ad with the same score is not a new try.
+    if (previous && previous.title === title && previous.score === answer.score) { previous = null; }
+    var better = previous && previous.score < answer.score;
     rest.unshift({
       title: title,
       score: answer.score,
@@ -91,7 +121,7 @@
       note: (better ? "Was a " + previous.score + ". " : "") + (answer.listNote || "")
     });
     saveList(rest);
-    return previous && previous.title !== title ? previous : null;
+    return previous;
   }
 
   // ---------- Small helpers ----------
@@ -115,6 +145,11 @@
   function titleOf(ad) {
     var line = ad.split("\n").map(function (l) { return l.trim(); }).find(Boolean) || "Untitled ad";
     return line.length > 80 ? line.slice(0, 79) + "…" : line;
+  }
+
+  // The first line is the title, unless the ad is one long block of text.
+  function headingOf(ad) {
+    return ad.trim().split("\n")[0].length > 80 ? "Your job ad" : titleOf(ad);
   }
 
   function show(options) {
@@ -195,11 +230,12 @@
   }
 
   function withoutTitle(ad) {
-    return ad.trim().split("\n").slice(1).join("\n").trim();
+    var lines = ad.trim().split("\n");
+    return lines[0].length > 80 ? ad.trim() : lines.slice(1).join("\n").trim();
   }
 
-  function sampleTag() {
-    return el("p", "sample-tag", "Sample answer");
+  function sourceTag(source) {
+    return el("p", "sample-tag", TAGS[source]);
   }
 
   // ---------- Screens ----------
@@ -212,7 +248,6 @@
     box.id = "ad";
     box.name = "ad";
     box.rows = 9;
-    box.maxLength = 6000;
     box.spellcheck = false;
     box.setAttribute("aria-labelledby", "ad-heading");
     box.setAttribute("aria-describedby", "ad-note ad-error");
@@ -233,10 +268,7 @@
       };
     }
 
-    var note = el("p", "note", [
-      "Early version: Santa can judge only the two sample ads. ",
-      "Please don't paste real candidate or client data."
-    ]);
+    var note = el("p", "note", privacyNote());
     note.id = "ad-note";
 
     form.append(
@@ -259,6 +291,12 @@
         box.focus();
         return;
       }
+      if (box.value.length > MAX_AD) {
+        error.textContent = "That is " + box.value.length.toLocaleString("en") +
+          " characters. Santa reads 6,000 at most. Cut the poems.";
+        box.focus();
+        return;
+      }
       currentAd = box.value;
       ask.disabled = true;
       askSanta(currentAd);
@@ -275,17 +313,16 @@
     if (focusBox === "gap") {
       var gap = /\[[^\]\n]+\]/.exec(box.value);
       box.focus({ preventScroll: true });
-      if (gap) { box.setSelectionRange(gap.index, gap.index + gap[0].length); }
-      status.textContent = "Replace every [gap] with a real fact.";
+      if (gap) {
+        box.setSelectionRange(gap.index, gap.index + gap[0].length);
+        status.textContent = "Replace every [gap] with a real fact.";
+      }
     }
   }
 
   function askSanta(ad) {
-    judge(ad).then(function (answer) {
-      readingScreen(ad, answer);
-    }, function () {
-      notConnectedScreen(ad);
-    });
+    var sample = findSample(ad);
+    if (sample) { readingScreen(ad, sample.answer); } else { waitingScreen(ad); }
   }
 
   function candyCane() {
@@ -300,18 +337,65 @@
     bar.setAttribute("aria-valuemax", "100");
     return {
       node: bar,
-      set: function (percent) {
+      set: function (percent, words) {
         fill.setAttribute("stroke-dasharray", percent + " 200");
-        number.textContent = percent + "%";
-        bar.setAttribute("aria-valuenow", String(percent));
+        number.textContent = words || percent + "%";
+        bar.setAttribute("aria-valuenow", String(Math.round(percent)));
+        if (words) { bar.setAttribute("aria-valuetext", words); }
       }
     };
+  }
+
+  // A real wait: nobody knows how far the AI is, so the cane shows the time
+  // used out of the 25 seconds allowed, and says so.
+  function waitingScreen(ad) {
+    var cane = candyCane();
+    var checks = el("ul", "checks", el("li", "", [
+      "Waiting for his answer… ", el("strong", "", SERVER_SECONDS + " seconds at most")
+    ]));
+    var id = show({
+      mood: "reading",
+      says: "Hmm. Let me read this. Nobody talk to me.",
+      elf: "Uh-oh. He put his glasses on.",
+      content: [
+        el("h2", "", "Santa is reading…"),
+        el("h3", "", headingOf(ad)),
+        adText(withoutTitle(ad), plain),
+        cane.node,
+        checks
+      ]
+    });
+    var started = performance.now();
+    var waiting = true;
+
+    (function tick() {
+      if (id !== run || !waiting) { return; }
+      var seconds = Math.min(SERVER_SECONDS, (performance.now() - started) / 1000);
+      cane.set(seconds / SERVER_SECONDS * 100, Math.floor(seconds) + " s");
+      setTimeout(tick, reducedMotion.matches ? 1000 : 100);
+    })();
+
+    judge(ad).then(function (data) {
+      waiting = false;
+      if (id !== run) { return; }
+      cane.set(100, "Done!");
+      checks.append(el("li", "", ["Checking his quotes and numbers… ", el("strong", "", "done")]));
+      setTimeout(function () {
+        if (id !== run) { return; }
+        mode = data.mode;
+        data.answer.listNote = (mode === "pretend" ? "" : data.answer.note) || "Pretend answer.";
+        verdictScreen(ad, data.answer, mode);
+      }, 700);
+    }).catch(function (problem) {
+      waiting = false;
+      if (id === run) { problemScreen(problem); }
+    });
   }
 
   function readingScreen(ad, answer) {
     var sample = findSample(ad);
     var cane = candyCane();
-    var tag = sampleTag();
+    var tag = sourceTag("sample");
     tag.classList.add("reading-tag");
     var checks = el("ul", "checks");
     var id = show({
@@ -344,7 +428,7 @@
         }
       });
       if (percent >= 100) {
-        setTimeout(function () { if (id === run) { verdictScreen(ad, answer); } }, 500);
+        setTimeout(function () { if (id === run) { verdictScreen(ad, answer, "sample"); } }, 500);
         return;
       }
       percent = Math.min(100, percent + step);
@@ -373,7 +457,7 @@
     return svg;
   }
 
-  function verdictScreen(ad, answer) {
+  function verdictScreen(ad, answer, source) {
     var nice = answer.verdict === "nice";
     var title = titleOf(ad);
     var previous = remember(title, answer);
@@ -381,14 +465,14 @@
     var reasons = el("ul", "reasons " + answer.verdict);
     answer.reasons.forEach(function (reason) {
       reasons.append(el("li", "", [
-        el("strong", "", reason.title || "“" + reason.quote + "”"),
+        el("strong", "", reason.title || (reason.quote ? "“" + reason.quote + "”" : "Missing")),
         el("span", "", reason.comment)
       ]));
     });
 
     var content = [
-      el("div", "verdict-top", [sampleTag(), stamp(answer)]),
-      el("h2", "", title),
+      el("div", "verdict-top", [sourceTag(source), stamp(answer)]),
+      el("h2", "", headingOf(ad)),
       adText(withoutTitle(ad), labelled(highlighter(answer)))
     ];
     content[2].classList.add(answer.verdict);
@@ -404,7 +488,7 @@
 
     var actions = el("div", "row actions");
     if (answer.rewrite) {
-      actions.append(button("Show me a better ad", "main", function () { betterScreen(answer); }));
+      actions.append(button("Show me a better ad", "main", function () { betterScreen(answer, source); }));
     } else {
       actions.append(button("See Santa's list", "main", listScreen));
     }
@@ -417,28 +501,32 @@
       says: nice && previous && previous.score < answer.score && answer.roastAgain
         ? answer.roastAgain.replace("{last}", String(previous.score))
         : answer.roast,
-      elf: nice ? "A " + NUMBERS[answer.score] + "! Presents for HR!" : "Coal is ready, boss!",
+      elf: nice ? (answer.score === 8 ? "An " : "A ") + NUMBERS[answer.score] + "! Presents for HR!" : "Coal is ready, boss!",
       voice: true,
       content: content
     });
   }
 
-  function betterScreen(answer) {
+  function betterScreen(answer, source) {
     var rewrite = answer.rewrite;
+    var sample = source === "sample";
+    var hasGaps = /\[[^\]\n]+\]/.test(rewrite);
     var copied = el("p", "note");
     copied.setAttribute("role", "status");
     show({
       mood: "kind",
-      says: "I fixed it. No rock stars, no family. Now tell people what you pay.",
+      says: sample
+        ? "I fixed it. No rock stars, no family. Now tell people what you pay."
+        : hasGaps ? "I fixed it. Now you fill the gaps. I don't invent facts." : "I fixed it. Read it before you post it.",
       elf: "Ooh, he fixed it.",
       voice: true,
       content: [
-        el("p", "sample-tag", "Santa's version (sample)"),
+        el("p", "sample-tag", "Santa's version (" + (source === "openrouter" ? "AI" : source) + ")"),
         el("h2", "", gaps(titleOf(rewrite))),
         adText(withoutTitle(rewrite), labelled(gaps)),
-        el("p", "gap-help", "Pink gaps are facts Santa doesn't know. He won't make them up, so you fill them in."),
+        el("p", "gap-help", !hasGaps ? "Santa can be wrong. Check every fact before you use this ad." : "Pink gaps are facts Santa doesn't know. He won't make them up, so you fill them in."),
         el("div", "row actions", [
-          button("Fill the gaps and ask again", "main", function () {
+          button(hasGaps ? "Fill the gaps and ask again" : "Ask Santa again", "main", function () {
             currentAd = rewrite;
             openingScreen("gap");
           }),
@@ -448,39 +536,63 @@
               return;
             }
             navigator.clipboard.writeText(rewrite).then(function () {
-              copied.textContent = "Copied. The [gaps] are in square brackets.";
+              copied.textContent = hasGaps ? "Copied. The [gaps] are in square brackets." : "Copied.";
             }, function () {
               copied.textContent = "This browser blocked copying. Select the text and copy it yourself.";
             });
           })
         ]),
-        el("p", "links", button("See a filled-in sample", "link", function () {
+        sample ? el("p", "links", button("See a filled-in sample", "link", function () {
           currentAd = window.SantaSamples.nice.ad;
           openingScreen("box");
-        })),
+        })) : "",
         copied
       ]
     });
   }
 
-  function notConnectedScreen(ad) {
+  // What went wrong, in Santa's words: [he says, the elf says, title, what to do].
+  var PROBLEMS = {
+    too_long: ["This is not an ad. This is a novel.", "My arms hurt.", "The ad is too long",
+      "Santa reads 6,000 characters at most. Please make it shorter."],
+    empty_ad: ["You gave me an empty page. Bold.", "Did it melt?", "The page is empty", "Put a job ad in the box."],
+    too_many: ["Enough! I also have other people to insult.", "He needs a cookie.", "Santa needs a break",
+      "You can show him five ads in ten minutes. {wait}"],
+    daily_limit: ["I am done for today. Even I have office hours.", "He is asleep.", "Santa has finished for today",
+      "He judged all the ads he can in one day. Please come back tomorrow."],
+    busy: ["There is a queue. Yes, for you too.", "Take a number!", "Santa is busy", "Please try again in a minute."],
+    too_slow: ["I fell asleep. Your ad did that.", "Wake up, boss!", "That took too long",
+      "Santa had no answer in time, so I stopped waiting. You can try again."],
+    no_credit: ["The elves forgot to pay my bill.", "Oops. That was me.", "Santa's credit is used up",
+      "He can't judge new ads right now. The two sample ads still work."],
+    bad_answer: ["I wrote nonsense. I will not show you that.", "I checked it. It was bad.", "Santa's answer failed our check",
+      "Something in it was wrong, for example a quote that is not in your ad. So there is no score. You can try again."],
+    offline: ["Hello? Hello! I can't hear you.", "Is it the wifi?", "No connection to Santa",
+      "Check your internet connection and try again."],
+    ai_failed: ["Something broke at the North Pole.", "It wasn't me!", "Santa can't answer right now",
+      "This is our problem, not your ad. Please try again later."]
+  };
+
+  function waitWords(seconds) {
+    if (!seconds) { return "Please try again later."; }
+    var minutes = Math.ceil(seconds / 60);
+    return "Try again in " + (minutes === 1 ? "one minute." : minutes + " minutes.");
+  }
+
+  function problemScreen(problem) {
+    var words = Object.hasOwn(PROBLEMS, problem.code) ? PROBLEMS[problem.code] : PROBLEMS.ai_failed;
     show({
       mood: "kind",
-      says: "I can't judge this one yet. My real brain isn't connected. I won't pretend.",
-      elf: "He's still a sample Santa!",
+      says: words[0],
+      elf: words[1],
       content: [
-        el("h2", "", "Santa hasn't judged this ad"),
-        el("p", "", "This early version only has answers for the two sample ads. Your ad stayed in this browser and was not sent anywhere."),
-        el("h3", "", "Your ad"),
-        el("div", "quoted", adText(ad.trim(), plain)),
+        el("h2", "", words[2]),
+        adText(words[3].replace("{wait}", waitWords(problem.wait)) +
+          "\n\nYour ad got no score. It is still in the box.", plain),
         el("div", "row actions", [
           button("Back to my ad", "main", function () { openingScreen("box"); }),
           button("Load the naughty sample", "", function () {
             currentAd = window.SantaSamples.naughty.ad;
-            openingScreen("box");
-          }),
-          button("Load the nice sample", "", function () {
-            currentAd = window.SantaSamples.nice.ad;
             openingScreen("box");
           })
         ])
@@ -611,4 +723,12 @@
   })();
 
   openingScreen();
+
+  // Ask the server which AI is on, so the note under the box is true.
+  fetch("api/status", { credentials: "omit" }).then(function (response) { return response.json(); }).then(function (data) {
+    if (data.mode !== "pretend" && data.mode !== "openrouter") { return; }
+    mode = data.mode;
+    var note = document.getElementById("ad-note");
+    if (note) { note.textContent = privacyNote(); }
+  }).catch(function () { /* the note already gives the careful version */ });
 })();

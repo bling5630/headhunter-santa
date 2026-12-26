@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { checkAnswer, findQuote, numbersIn } from "../lib/check_answer.js";
+import { AD, GOOD, answer } from "./helpers.js";
+
+const refused = (changes, ad = AD) => assert.throws(() => checkAnswer(answer(changes), ad), { code: "bad_answer" }, JSON.stringify(changes));
+const rewrite = (body) => ({ rewrite: `Office Manager\n\n${body}` });
+
+test("fields, types, lengths and score must be exactly right", () => {
+  assert.deepEqual(checkAnswer(answer(), AD), GOOD);
+  for (const changes of [{ score: "2" }, { score: 2.5 }, { score: -1 }, { score: 11 }, { score: null }, { score: 6 }, { verdict: "nice" },
+    { verdict: "maybe" }, { roast: "" }, { roast: 5 }, { roast: "x".repeat(321) }, { roast: "a\nb" }, { roast: "a\u202eb" }, { roast: "a\u0007" },
+    { note: "x".repeat(61) }, { reasons: [] }, { reasons: "x" }, { reasons: Array(6).fill(GOOD.reasons[0]) }, { reasons: [null] },
+    { reasons: [{ quote: "Rock star" }] }, { reasons: [{ ...GOOD.reasons[0], extra: 1 }] }, { reasons: [{ quote: "Rock star", comment: "" }] },
+    { rewrite: "" }, { rewrite: "Only a title" }, { rewrite: null }, { rewrite: `T\n${"x".repeat(4000)}` }]) { refused(changes); }
+  const { note, ...missing } = GOOD;
+  assert.throws(() => checkAnswer(JSON.stringify(missing), AD), { code: "bad_answer" });
+  const nice = checkAnswer(answer({ score: 6, verdict: "nice", reasons: [], rewrite: "" }), AD);
+  assert.equal(nice.verdict, "nice");
+});
+
+test("quotes must really be in the ad and are shown in the ad's own spelling", () => {
+  assert.equal(findQuote("rock  STAR", AD), "Rock star");
+  assert.equal(findQuote("it's “fun”", "Here it’s \"fun\""), "it’s \"fun\"");
+  assert.equal(findQuote("C++ (senior)", "We want C++ (senior)"), "C++ (senior)");
+  for (const quote of ["ninja", "rock.star", "Rock star needed", ".*", "!", "a"]) { assert.equal(findQuote(quote, AD), null, quote); }
+  refused({ reasons: [{ quote: "unlimited holiday", comment: "Good." }] });
+});
+
+test("the rewrite cannot invent numbers, money or links", () => {
+  for (const body of ["Pay: $4,000", "Pay: 4000", "20 days off", "Twenty days off", "You have five years", "One year of training",
+    "Pay: [for example 3,000?]", "½ day free", "Pay: € [range?]", "Pay in euros", "Apply at https://evil.example/x", "٣ days", "a dozen colleagues"]) {
+    refused(rewrite(body));
+  }
+  for (const body of ["10 years", "Ten years", "You are one of us", "Free fruit"]) { checkAnswer(answer(rewrite(body)), AD); }
+  refused({ roast: "Visit www.evil.example now" });
+  const ad = "Clerk\nRock star. Pay 60k EUR or 650 000 Ft, 9:00-17:00, twenty-five days off. https://jobs.example/1";
+  checkAnswer(answer(rewrite("Pay: 60,000 EUR or 650.000 Ft. Hours: 9:00 to 17:00. 25 days off. See https://jobs.example/1.")), ad);
+  refused(rewrite("Pay: 61,000 EUR"), ad);
+  assert.deepEqual([...numbersIn("4,200 to $4,800, 1.5 days, two")].sort((a, b) => a - b), [1.5, 2, 4200, 4800]);
+});

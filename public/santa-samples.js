@@ -1,5 +1,5 @@
 // Two prepared sample ads and Santa's prepared answers, plus five example list rows.
-// Nothing here is a live judgement: the real AI will replace the answers later.
+// Nothing here is a live judgement. Every other ad goes to Santa's server.
 (function () {
   "use strict";
 

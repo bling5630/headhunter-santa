@@ -27,3 +27,6 @@ __pycache__/
 # Local machine files
 .DS_Store
 .claude/settings.local.json
+
+# Santa's daily count
+data/
