@@ -50,7 +50,7 @@
     return fetch("api/judge", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      credentials: "omit",
+      credentials: "same-origin",
       redirect: "error",
       signal: stop.signal,
       body: JSON.stringify({ ad: ad, last: last ? { title: last.title.slice(0, 80), score: last.score } : null })
@@ -725,7 +725,7 @@
   openingScreen();
 
   // Ask the server which AI is on, so the note under the box is true.
-  fetch("api/status", { credentials: "omit" }).then(function (response) { return response.json(); }).then(function (data) {
+  fetch("api/status", { credentials: "same-origin" }).then(function (response) { return response.json(); }).then(function (data) {
     if (data.mode !== "pretend" && data.mode !== "openrouter") { return; }
     mode = data.mode;
     var note = document.getElementById("ad-note");
