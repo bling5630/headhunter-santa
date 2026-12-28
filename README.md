@@ -29,6 +29,7 @@ The tests use a pretend AI and a fake gateway. They cost nothing.
 - `lib/brain_pretend.js` gives free pretend answers from fixed rules. It is the default.
 - `lib/brain_openrouter.js` asks the real AI. It works only inside a Fly Sprite, where the connector gateway holds the key.
 - `lib/check_answer.js` refuses an AI answer with a wrong score, a quote that is not in the ad, or a better ad with an invented number.
+- Text that is not a job ad gets a score of 0 or 1 and no better ad. Only those two scores may be naughty without one.
 - `lib/limits.js` allows 5 ads per visitor in 10 minutes, 300 a day in total and 3 at the same time.
 - An ad can have up to 10,000 characters.
 - On Santa's list, the ornament shows an ad's verdict again and the snowman deletes that row. Rows saved before 2026-12-27 have no saved ad, so they get only the snowman.
@@ -70,4 +71,5 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 
 ## Change log
 
+- 2026-12-28: Text that is not a job ad now gets Santa's verdict. Before, the server refused his answer because it had no better ad.
 - 2026-12-27: Santa's list got an ornament button (show the verdict again) and a snowman button (delete the row). The list now also keeps each ad and Santa's answer in the browser.

@@ -19,6 +19,13 @@ test("fields, types, lengths and score must be exactly right", () => {
   assert.equal(nice.verdict, "nice");
 });
 
+test("only a score of 0 or 1 may be naughty without a better version", () => {
+  for (const score of [0, 1]) { assert.equal(checkAnswer(answer({ score, rewrite: "" }), AD).rewrite, ""); }
+  for (const score of [2, 3, 4, 5]) { refused({ score, rewrite: "" }); }
+  refused({ score: 0, rewrite: "Only a title" });
+  refused({ score: 0, reasons: [], rewrite: "" });
+});
+
 test("quotes must really be in the ad and are shown in the ad's own spelling", () => {
   assert.equal(findQuote("rock  STAR", AD), "Rock star");
   assert.equal(findQuote("it's “fun”", "Here it’s \"fun\""), "it’s \"fun\"");

@@ -33,6 +33,14 @@ test("broken AI answers become an honest error with no score", async (t) => {
   }
 });
 
+test("text that is not a job ad gets its verdict without a better version", async (t) => {
+  const notAnAd = { score: 0, rewrite: "", reasons: [{ quote: "", comment: "This is not a job ad." }] };
+  const s = await startServer(t, { ask: async () => answer(notAnAd) });
+  const reply = await s.post({ ad: "Hello Santa, how are you?" });
+  assert.equal(reply.status, 200);
+  assert.deepEqual(reply.json.answer, { ...GOOD, ...notAnAd });
+});
+
 test("a slow AI is stopped, asked only once, and its place is freed", async (t) => {
   let aborted = 0;
   const s = await startServer(t, {
