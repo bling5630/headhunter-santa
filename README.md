@@ -56,6 +56,10 @@ fly sprites services restart -o <org> -s <sprite> http
 
 The Sprite's `http` service runs `node server.js` in that folder with the settings above.
 
+## Git email
+
+`.claude/settings.json` sets this repository's git name and email to the GitHub no-reply address at the start of every Claude Code session, so commits never carry a private address. The first time on a new computer, Claude Code asks you to trust the project's hooks. Without Claude Code, run the same `git config` command from that file once.
+
 ## Safety
 
 - No real candidate or client data in this repository.
