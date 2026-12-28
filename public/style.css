@@ -122,6 +122,13 @@ mark { color: inherit; background: #ffe14d; padding: 1px 3px; text-decoration: u
 .list-title { font-size: 19px; }
 .list-score { font-weight: 700; } .list-verdict { font: 700 28px/1 var(--fancy); color: var(--red); width: 103px; }
 .list-verdict.nice { color: var(--green); }
+.santa-list li:has(.list-actions) { flex-wrap: wrap; }
+.santa-list li:has(.list-actions) .list-ad { flex-basis: 150px; }
+.list-actions { display: flex; justify-content: flex-end; gap: 8px; width: 104px; margin-left: auto; }
+.button.icon { display: grid; place-items: center; width: 48px; height: 48px; min-height: 48px; padding: 0; background: #e4f3ff; border-radius: 50%; box-shadow: 0 4px 0 var(--ink); }
+.button.icon svg { width: 32px; height: 37px; transition: transform .2s ease-out; }
+.ornament { transform-origin: 50% 8%; } .snowman { transform-origin: 50% 100%; }
+.button.icon:hover .ornament { transform: rotate(-14deg); } .button.icon:hover .snowman { transform: rotate(9deg); }
 
 /* The room */
 .room { position: relative; margin-top: auto; display: flex; justify-content: center; overflow: hidden; }

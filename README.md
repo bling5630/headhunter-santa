@@ -31,6 +31,7 @@ The tests use a pretend AI and a fake gateway. They cost nothing.
 - `lib/check_answer.js` refuses an AI answer with a wrong score, a quote that is not in the ad, or a better ad with an invented number.
 - `lib/limits.js` allows 5 ads per visitor in 10 minutes, 300 a day in total and 3 at the same time.
 - An ad can have up to 10,000 characters.
+- On Santa's list, the ornament shows an ad's verdict again and the snowman deletes that row. Rows saved before 2026-12-27 have no saved ad, so they get only the snowman.
 
 ## Settings
 
@@ -60,5 +61,9 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 - No real candidate or client data in this repository.
 - No API keys in this repository. Keys are held by Sprites connectors.
 - The server stores no ads and logs only status codes and times. The daily count is the only file it writes.
-- Santa's list (ad titles, scores and short notes) stays in the visitor's browser. Only the last title and score are sent with the next ad.
+- Santa's list stays in the visitor's browser: ad titles, scores, short notes, and each ad with Santa's answer so the ornament can show it again. Only the last title and score are sent with the next ad.
 - With the real AI on, ads go to OpenRouter and to Anthropic. The page says so and asks visitors not to paste personal data.
+
+## Change log
+
+- 2026-12-27: Santa's list got an ornament button (show the verdict again) and a snowman button (delete the row). The list now also keeps each ad and Santa's answer in the browser.

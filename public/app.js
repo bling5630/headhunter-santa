@@ -78,6 +78,25 @@
 
   // ---------- Santa's list (this browser only) ----------
 
+  function isText(value) { return typeof value === "string"; }
+
+  // The saved ad and answer, so the ornament can show the verdict again.
+  // Rows saved before this was kept have neither, and get no ornament.
+  function keptAnswer(row) {
+    var answer = row.answer;
+    if (!isText(row.ad) || !row.ad || !answer || !isText(answer.roast) || !Array.isArray(answer.reasons)) { return null; }
+    return {
+      score: row.score,
+      verdict: row.verdict,
+      roast: answer.roast,
+      reasons: answer.reasons.filter(function (reason) {
+        return reason && isText(reason.quote) && isText(reason.comment) && (reason.title === undefined || isText(reason.title));
+      }),
+      rewrite: isText(answer.rewrite) ? answer.rewrite : "",
+      marks: Array.isArray(answer.marks) ? answer.marks.filter(isText) : undefined
+    };
+  }
+
   function loadList() {
     try {
       var data = JSON.parse(localStorage.getItem(LIST_KEY));
@@ -87,11 +106,15 @@
           Number.isInteger(row.score) && row.score >= 0 && row.score <= 10 &&
           (row.verdict === "naughty" || row.verdict === "nice");
       }).map(function (row) {
+        var answer = keptAnswer(row);
         return {
           title: row.title,
           score: row.score,
           verdict: row.verdict,
-          note: typeof row.note === "string" ? row.note : ""
+          note: typeof row.note === "string" ? row.note : "",
+          ad: answer ? row.ad : "",
+          source: Object.hasOwn(TAGS, row.source) ? row.source : "pretend",
+          answer: answer
         };
       }).slice(0, MAX_LIST);
     } catch (error) {
@@ -107,7 +130,7 @@
     }
   }
 
-  function remember(title, answer) {
+  function remember(title, answer, ad, source) {
     var list = loadList();
     var previous = list[0] || null;
     var rest = list.filter(function (row) { return row.title !== title; });
@@ -118,7 +141,10 @@
       title: title,
       score: answer.score,
       verdict: answer.verdict,
-      note: (better ? "Was a " + previous.score + ". " : "") + (answer.listNote || "")
+      note: (better ? "Was a " + previous.score + ". " : "") + (answer.listNote || ""),
+      ad: ad,
+      source: source,
+      answer: { roast: answer.roast, reasons: answer.reasons, rewrite: answer.rewrite, marks: answer.marks }
     });
     saveList(rest);
     return previous;
@@ -457,10 +483,11 @@
     return svg;
   }
 
-  function verdictScreen(ad, answer, source) {
+  // `fromList`: shown again from Santa's list, so nothing new is remembered.
+  function verdictScreen(ad, answer, source, fromList) {
     var nice = answer.verdict === "nice";
     var title = titleOf(ad);
-    var previous = remember(title, answer);
+    var previous = fromList ? null : remember(title, answer, ad, source);
 
     var reasons = el("ul", "reasons " + answer.verdict);
     answer.reasons.forEach(function (reason) {
@@ -489,10 +516,12 @@
     var actions = el("div", "row actions");
     if (answer.rewrite) {
       actions.append(button("Show me a better ad", "main", function () { betterScreen(answer, source); }));
-    } else {
+    } else if (!fromList) {
       actions.append(button("See Santa's list", "main", listScreen));
     }
-    actions.append(button("Try another ad", "", function () { currentAd = ""; openingScreen("box"); }));
+    actions.append(fromList
+      ? button("Back to Santa's list", answer.rewrite ? "" : "main", listScreen)
+      : button("Try another ad", "", function () { currentAd = ""; openingScreen("box"); }));
     content.push(actions);
 
     show({
@@ -600,18 +629,43 @@
     });
   }
 
+  function iconButton(template, label, hint, onClick) {
+    var node = button(document.getElementById(template).content.firstElementChild.cloneNode(true), "icon", onClick);
+    node.setAttribute("aria-label", label);
+    node.title = hint;
+    return node;
+  }
+
+  // The ornament shows the verdict again; the snowman takes the row off the list.
+  function rowActions(row) {
+    var actions = el("span", "list-actions");
+    if (row.answer) {
+      actions.append(iconButton("ornament-template", "View " + row.title, "View", function () {
+        verdictScreen(row.ad, row.answer, row.source, true);
+      }));
+    }
+    actions.append(iconButton("snowman-template", "Delete " + row.title, "Delete", function () {
+      saveList(loadList().filter(function (other) { return other.title !== row.title; }));
+      listScreen();
+      status.textContent = "Deleted “" + row.title + "” from the list.";
+    }));
+    return actions;
+  }
+
   function listScreen() {
     var list = loadList();
     var rows = el("ul", "santa-list");
     (list.length ? list : window.SantaSamples.exampleList).forEach(function (row) {
-      rows.append(el("li", "", [
+      var item = el("li", "", [
         el("span", "list-ad", [
           el("strong", "list-title", row.title),
           el("span", "list-note", row.note)
         ]),
         el("span", "list-score", row.score + "/10"),
         el("span", "list-verdict " + row.verdict, row.verdict === "nice" ? "Nice" : "Naughty")
-      ]));
+      ]);
+      if (list.length) { item.append(rowActions(row)); }
+      rows.append(item);
     });
     var content = [
       el("h2", "fancy", "Santa's list"),
