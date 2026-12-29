@@ -3,10 +3,10 @@ import http from "node:http";
 import { pathToFileURL } from "node:url";
 import { createOpenRouterBrain } from "./lib/brain_openrouter.js";
 import { createPretendBrain } from "./lib/brain_pretend.js";
-import { checkAnswer } from "./lib/check_answer.js";
 import { createLimits } from "./lib/limits.js";
 import { Problem } from "./lib/problem.js";
 import { parseJudgeRequest, readBody } from "./lib/read_request.js";
+import { judgeAndCheck } from "./lib/santa_agent.js";
 import { readSettings } from "./lib/settings.js";
 import { loadStaticFiles } from "./lib/static_files.js";
 
@@ -20,16 +20,6 @@ const SECURITY_HEADERS = {
   "Cross-Origin-Resource-Policy": "same-origin",
   "Permissions-Policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()"
 };
-
-// Waits for the AI, but never longer than allowed, even if it ignores the signal.
-function askInTime(brain, input, signal) {
-  return new Promise((resolve, reject) => {
-    const stop = () => reject(new Problem("too_slow"));
-    if (signal.aborted) { stop(); return; }
-    signal.addEventListener("abort", stop, { once: true });
-    Promise.resolve().then(() => brain.ask(input, signal)).then(resolve, reject);
-  });
-}
 
 export function createServer({ settings, brain, now, log = console.log }) {
   const files = loadStaticFiles(settings.publicDir);
@@ -73,9 +63,16 @@ export function createServer({ settings, brain, now, log = console.log }) {
     const onClose = () => gone.abort();
     response.on("close", onClose);
     try {
+      const started = performance.now();
       const signal = AbortSignal.any([gone.signal, AbortSignal.timeout(settings.timeoutMs)]);
-      const raw = await askInTime(brain, input, signal);
-      sendJson(request, response, 200, { mode: brain.mode, answer: checkAnswer(raw, input.ad) });
+      const { answer, check } = await judgeAndCheck({
+        brain, input, signal,
+        visitorGone: () => gone.signal.aborted,
+        tooSlow: () => new Problem("too_slow"),
+        // Santa starts another step only if a slow one would still end in time.
+        hasTimeFor: () => performance.now() - started + settings.stepRoomMs <= settings.timeoutMs
+      });
+      sendJson(request, response, 200, { mode: brain.mode, answer, check });
     } finally {
       response.off("close", onClose);
       leave();

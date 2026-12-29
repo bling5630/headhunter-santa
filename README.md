@@ -28,6 +28,12 @@ The tests use a pretend AI and a fake gateway. They cost nothing.
 - `server.js` serves `public/` and answers `POST /api/judge`.
 - `lib/brain_pretend.js` gives free pretend answers from fixed rules. It is the default.
 - `lib/brain_openrouter.js` asks the real AI. It works only inside a Fly Sprite, where the connector gateway holds the key.
+- `lib/santa_agent.js` runs Santa's steps for one ad, at most three AI calls:
+  1. He judges the ad and writes a better version.
+  2. He reads his better version again and lists what he made up. The code keeps only parts it finds in that version, and itself finds gaps that hold an example.
+  3. If something was made up, he writes the version once more without it. He is not shown the ad in this step, so he cannot bring anything in. The code then looks whether the made-up parts are gone.
+- The page says how far he got: found nothing, took things out, still doubts some parts (they are listed), or had no time. If step 2 or 3 fails, the visitor still gets the answer from step 1. A nice ad and a text that is no ad need only step 1.
+- One ad counts once for the limits, whatever the number of steps. Measured on 2026-12-29: three steps took about 6 seconds.
 - `lib/check_answer.js` refuses an AI answer with a wrong score, a quote that is not in the ad, or a better ad with an invented number.
 - Text that is not a job ad gets a score of 0 or 1 and no better ad. Only those two scores may be naughty without one.
 - `lib/limits.js` allows 5 ads per visitor in 10 minutes, 300 a day in total and 3 at the same time.
@@ -71,5 +77,6 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 
 ## Change log
 
+- 2026-12-29: Santa now reads his own better version again and takes out what he made up (`lib/santa_agent.js`). The answer of `POST /api/judge` has a new `check` field next to `mode` and `answer`.
 - 2026-12-28: Text that is not a job ad now gets Santa's verdict. Before, the server refused his answer because it had no better ad.
 - 2026-12-27: Santa's list got an ornament button (show the verdict again) and a snowman button (delete the row). The list now also keeps each ad and Santa's answer in the browser.

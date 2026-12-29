@@ -80,6 +80,20 @@
 
   function isText(value) { return typeof value === "string"; }
 
+  // What Santa found when he read his own better version again. Comes from the
+  // server or from the saved list, so every part is checked before use.
+  var CHECK_STATES = ["clean", "fixed", "unsure", "unchecked"];
+  function cleanCheck(check) {
+    if (!check || CHECK_STATES.indexOf(check.state) === -1) { return null; }
+    return {
+      state: check.state,
+      doubts: (Array.isArray(check.doubts) ? check.doubts : []).filter(function (doubt) {
+        return isText(doubt) && doubt && doubt.length <= 200;
+      }).slice(0, 6),
+      removed: Number.isInteger(check.removed) && check.removed > 0 && check.removed <= 6 ? check.removed : 0
+    };
+  }
+
   // The saved ad and answer, so the ornament can show the verdict again.
   // Rows saved before this was kept have neither, and get no ornament.
   function keptAnswer(row) {
@@ -93,6 +107,7 @@
         return reason && isText(reason.quote) && isText(reason.comment) && (reason.title === undefined || isText(reason.title));
       }),
       rewrite: isText(answer.rewrite) ? answer.rewrite : "",
+      check: cleanCheck(answer.check),
       marks: Array.isArray(answer.marks) ? answer.marks.filter(isText) : undefined
     };
   }
@@ -144,7 +159,7 @@
       note: (better ? "Was a " + previous.score + ". " : "") + (answer.listNote || ""),
       ad: ad,
       source: source,
-      answer: { roast: answer.roast, reasons: answer.reasons, rewrite: answer.rewrite, marks: answer.marks }
+      answer: { roast: answer.roast, reasons: answer.reasons, rewrite: answer.rewrite, check: answer.check, marks: answer.marks }
     });
     saveList(rest);
     return previous;
@@ -406,6 +421,10 @@
       if (id !== run) { return; }
       cane.set(100, "Done!");
       checks.append(el("li", "", ["Checking his quotes and numbers… ", el("strong", "", "done")]));
+      data.answer.check = cleanCheck(data.check);
+      if (data.answer.check && data.answer.check.state !== "unchecked") {
+        checks.append(el("li", "", ["Reading his own better version again… ", el("strong", "", "done")]));
+      }
       setTimeout(function () {
         if (id !== run) { return; }
         mode = data.mode;
@@ -536,16 +555,39 @@
     });
   }
 
+  // Says honestly how far Santa got when he read his own version again.
+  function selfCheck(check) {
+    if (!check) { return ""; }
+    if (check.state === "clean") {
+      return el("p", "self-check", "Santa read his own version again and did not spot anything he made up. He can still be wrong.");
+    }
+    if (check.state === "fixed") {
+      return el("p", "self-check", "Santa read his own version again, caught " +
+        (check.removed === 1 ? "1 thing" : check.removed + " things") + " he had made up, and took " +
+        (check.removed === 1 ? "it" : "them") + " out. He can still have missed something.");
+    }
+    if (check.state === "unsure" && check.doubts.length) {
+      return el("div", "self-check doubt", [
+        el("p", "", "Santa read his own version again. He is not sure these parts were in your ad, so check them:"),
+        el("ul", "", check.doubts.map(function (doubt) { return el("li", "", "“" + doubt + "”"); }))
+      ]);
+    }
+    return el("p", "self-check doubt", "Santa could not read his own version again this time. Check it against your ad.");
+  }
+
   function betterScreen(answer, source) {
     var rewrite = answer.rewrite;
     var sample = source === "sample";
     var hasGaps = /\[[^\]\n]+\]/.test(rewrite);
     var copied = el("p", "note");
     copied.setAttribute("role", "status");
+    var state = answer.check ? answer.check.state : "";
     show({
       mood: "kind",
       says: sample
         ? "I fixed it. No rock stars, no family. Now tell people what you pay."
+        : state === "fixed" ? "I fixed it. Then I caught myself making things up, and I cut that out."
+        : state === "unsure" ? "I fixed it. But I do not trust myself here. Check the parts I marked."
         : hasGaps ? "I fixed it. Now you fill the gaps. I don't invent facts." : "I fixed it. Read it before you post it.",
       elf: "Ooh, he fixed it.",
       voice: true,
@@ -553,6 +595,7 @@
         el("p", "sample-tag", "Santa's version (" + (source === "openrouter" ? "AI" : source) + ")"),
         el("h2", "", gaps(titleOf(rewrite))),
         adText(withoutTitle(rewrite), labelled(gaps)),
+        selfCheck(answer.check),
         el("p", "gap-help", !hasGaps ? "Santa can be wrong. Check every fact before you use this ad." : "Pink gaps are facts Santa doesn't know. He won't make them up, so you fill them in."),
         el("div", "row actions", [
           button(hasGaps ? "Fill the gaps and ask again" : "Ask Santa again", "main", function () {

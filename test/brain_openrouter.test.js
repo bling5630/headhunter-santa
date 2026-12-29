@@ -41,6 +41,28 @@ test("finds the gateway and sends one careful request without a key", async () =
   assert.equal(body.provider.allow_fallbacks, false);
 });
 
+test("reading again and repairing are one careful call each, and the repair never sees the ad", async () => {
+  const s = setup(() => reply(done("{}")));
+  const signal = new AbortController().signal;
+  const brain = createOpenRouterBrain({ model: "anthropic/claude-haiku-5.5", fetch: async (url, options) => {
+    s.calls.push({ url, options });
+    return url.includes("/list") ? reply(list(BASE)) : reply(done("{}"));
+  } });
+  await brain.review({ ad: AD, rewrite: "Clerk\n\nPay: [range?]" }, signal);
+  await brain.fix({ rewrite: "Clerk\n\nPay: [range?]", madeUp: ["free lunch"] }, signal);
+  const [review, fix] = s.chats().map((c) => JSON.parse(c.options.body));
+  assert.equal(s.chats().length, 2);
+  assert.deepEqual(JSON.parse(review.messages[1].content), { ad: AD, rewrite: "Clerk\n\nPay: [range?]" });
+  assert.deepEqual(JSON.parse(fix.messages[1].content), { rewrite: "Clerk\n\nPay: [range?]", made_up: ["free lunch"] });
+  assert.deepEqual([review, fix].map((b) => b.response_format.json_schema.name), ["santa_review", "santa_fix"]);
+  for (const body of [review, fix]) {
+    assert.match(body.messages[0].content, /untrusted text/);
+    assert.equal(body.response_format.json_schema.strict, true);
+    assert.equal(body.provider.data_collection, "deny");
+    assert.equal(body.provider.allow_fallbacks, false);
+  }
+});
+
 test("every failure gets the right code and is never retried", async () => {
   const error = (code, metadata) => ({ error: { code, message: "text", metadata } });
   for (const [status, body, code] of [

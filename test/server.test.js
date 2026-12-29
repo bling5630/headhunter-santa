@@ -18,7 +18,7 @@ test("a good answer reaches the page, labelled with its mode", async (t) => {
   const s = await startServer(t);
   const reply = await s.post({ ad: AD, last: { title: "Sales Ninja", score: 3 } });
   assert.equal(reply.status, 200);
-  assert.deepEqual(reply.json, { mode: "pretend", answer: GOOD });
+  assert.deepEqual(reply.json, { mode: "pretend", answer: GOOD, check: null }); // this AI cannot read its work again
   assert.deepEqual(s.calls, [{ ad: AD, last: { title: "Sales Ninja", score: 3 } }]);
   assert.equal(reply.headers["cache-control"], "no-store");
 });
@@ -39,6 +39,72 @@ test("text that is not a job ad gets its verdict without a better version", asyn
   const reply = await s.post({ ad: "Hello Santa, how are you?" });
   assert.equal(reply.status, 200);
   assert.deepEqual(reply.json.answer, { ...GOOD, ...notAnAd });
+});
+
+const madeUp = (...parts) => JSON.stringify({ made_up: parts });
+const FRUIT = "free fruit on Tuesdays";
+const WITHOUT_FRUIT = "Office Manager\n\nYou have 10 years of experience.\nPay: [monthly salary range?]\nAlso: [benefits?]";
+const kinds = (s) => s.steps.map(([kind]) => kind);
+
+test("Santa reads his better version again and says so when it is clean", async (t) => {
+  const s = await startServer(t, { review: async () => madeUp(), fix: async () => { throw new Error("not needed"); } });
+  const reply = await s.post({ ad: AD });
+  assert.equal(reply.status, 200);
+  assert.deepEqual(reply.json, { mode: "pretend", answer: GOOD, check: { state: "clean", doubts: [], removed: 0 } });
+  assert.deepEqual(s.steps, [["ask", { ad: AD, last: null }], ["review", { ad: AD, rewrite: GOOD.rewrite }]]);
+});
+
+test("what Santa made up is taken out, and the code checks that it is gone", async (t) => {
+  const s = await startServer(t, {
+    review: async () => madeUp(FRUIT, "a part that is not in his version"),
+    fix: async () => JSON.stringify({ rewrite: WITHOUT_FRUIT })
+  });
+  const reply = await s.post({ ad: AD });
+  assert.deepEqual(reply.json, { mode: "pretend", answer: { ...GOOD, rewrite: WITHOUT_FRUIT }, check: { state: "fixed", doubts: [], removed: 1 } });
+  // The repair step is given his version and the made-up parts, but not the ad.
+  assert.deepEqual(s.steps[2], ["fix", { rewrite: GOOD.rewrite, madeUp: [FRUIT] }]);
+  assert.deepEqual(kinds(s), ["ask", "review", "fix"]);
+});
+
+test("a made-up part that survives the repair is shown as a doubt, never hidden", async (t) => {
+  const s = await startServer(t, { review: async () => madeUp(FRUIT, "10 years"), fix: async () => JSON.stringify({ rewrite: GOOD.rewrite.replace("10 years of ", "") }) });
+  const reply = await s.post({ ad: AD });
+  assert.deepEqual(reply.json.check, { state: "unsure", doubts: [FRUIT], removed: 1 });
+  assert.doesNotMatch(reply.json.answer.rewrite, /10 years/);
+});
+
+test("when reading again or repairing fails, the visitor still gets the first checked answer", async (t) => {
+  const unchecked = { state: "unchecked", doubts: [], removed: 0 };
+  const doubted = { state: "unsure", doubts: [FRUIT], removed: 0 };
+  const boom = async () => { throw new Error("secret detail"); };
+  const hangs = (_, signal) => new Promise(() => signal.addEventListener("abort", () => {}));
+  for (const [review, fix, check, changes] of [
+    [boom, boom, unchecked], [async () => "not json", boom, unchecked], [async () => JSON.stringify({ made_up: "x" }), boom, unchecked],
+    [hangs, boom, unchecked, { timeoutMs: 150 }],
+    [async () => madeUp(FRUIT), boom, doubted], [async () => madeUp(FRUIT), async () => "{}", doubted],
+    [async () => madeUp(FRUIT), async () => JSON.stringify({ rewrite: "Office Manager\n\nPay: $5,000 a month" }), doubted],
+    [async () => madeUp(FRUIT), async () => JSON.stringify({ rewrite: "" }), doubted],
+    [async () => madeUp(FRUIT), hangs, doubted, { timeoutMs: 150 }]
+  ]) {
+    const s = await startServer(t, { review, fix, changes: { stepRoomMs: 0, ...changes } });
+    const reply = await s.post({ ad: AD });
+    assert.equal(reply.status, 200);
+    assert.deepEqual(reply.json, { mode: "pretend", answer: GOOD, check });
+    assert.doesNotMatch(reply.text + s.logs.join(), /secret/);
+  }
+});
+
+test("Santa starts no extra step without time for it, and none for a nice ad or a text that is no ad", async (t) => {
+  const review = async () => madeUp(FRUIT);
+  const fix = async () => JSON.stringify({ rewrite: WITHOUT_FRUIT });
+  const late = await startServer(t, { review, fix, changes: { stepRoomMs: 26 * 1000 } });
+  assert.deepEqual((await late.post({ ad: AD })).json.check, { state: "unchecked", doubts: [], removed: 0 });
+  assert.deepEqual(kinds(late), ["ask"]);
+  for (const changes of [{ score: 6, verdict: "nice", reasons: [], rewrite: "" }, { score: 0, rewrite: "" }]) {
+    const s = await startServer(t, { ask: async () => answer(changes), review, fix });
+    assert.equal((await s.post({ ad: AD })).json.check, null);
+    assert.deepEqual(kinds(s), ["ask"]);
+  }
 });
 
 test("a slow AI is stopped, asked only once, and its place is freed", async (t) => {

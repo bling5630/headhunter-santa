@@ -24,12 +24,16 @@ export function temporaryDir(t) {
   return dir;
 }
 
-// Starts a server on a free port. `ask` plays the AI.
-export async function startServer(t, { ask = async () => answer(), changes = {}, now, dataDir } = {}) {
+// Starts a server on a free port. `ask` plays the AI. With `review` and `fix`
+// it can also read its better version again; `steps` lists every AI call.
+export async function startServer(t, { ask = async () => answer(), review, fix, changes = {}, now, dataDir } = {}) {
   const calls = [];
+  const steps = [];
   const logs = [];
   const settings = { ...readSettings({}), dataDir: dataDir || temporaryDir(t), ...changes };
-  const brain = { mode: "pretend", ask(input, signal) { calls.push(input); return ask(input, signal); } };
+  const brain = { mode: "pretend", ask(input, signal) { calls.push(input); steps.push(["ask", input]); return ask(input, signal); } };
+  if (review) { brain.review = (input, signal) => { steps.push(["review", input]); return review(input, signal); }; }
+  if (fix) { brain.fix = (input, signal) => { steps.push(["fix", input]); return fix(input, signal); }; }
   const server = createServer({ settings, brain, now, log: (line) => logs.push(line) });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
@@ -60,5 +64,5 @@ export async function startServer(t, { ask = async () => answer(), changes = {},
     headers: { Origin: origin, "Content-Type": "application/json", ...headers },
     body: typeof data === "string" || Buffer.isBuffer(data) ? data : JSON.stringify(data)
   });
-  return { server, settings, origin, port, request, post, calls, logs };
+  return { server, settings, origin, port, request, post, calls, steps, logs };
 }

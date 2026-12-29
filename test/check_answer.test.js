@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkAnswer, findQuote, numbersIn } from "../lib/check_answer.js";
+import { checkAnswer, checkFix, checkReview, findQuote, gapsWithExamples, numbersIn } from "../lib/check_answer.js";
 import { AD, GOOD, answer } from "./helpers.js";
 
 const refused = (changes, ad = AD) => assert.throws(() => checkAnswer(answer(changes), ad), { code: "bad_answer" }, JSON.stringify(changes));
@@ -45,4 +45,27 @@ test("the rewrite cannot invent numbers, money or links", () => {
   checkAnswer(answer(rewrite("Pay: 60,000 EUR or 650.000 Ft. Hours: 9:00 to 17:00. 25 days off. See https://jobs.example/1.")), ad);
   refused(rewrite("Pay: 61,000 EUR"), ad);
   assert.deepEqual([...numbersIn("4,200 to $4,800, 1.5 days, two")].sort((a, b) => a - b), [1.5, 2, 4200, 4800]);
+});
+
+test("made-up parts count only if Santa can point to them in his own version", () => {
+  const text = "Office Manager\n\nTasks:\n- Plan the team's trips\nHours: [weekly hours?]. Weekends: [how often?]\nBenefits: [list them, such as free fruit?]";
+  const review = (...parts) => checkReview(JSON.stringify({ made_up: parts }), text);
+  assert.deepEqual(review(), ["[list them, such as free fruit?]"]); // a gap may only ask: the code finds this alone
+  assert.deepEqual(review("plan the  team’s trips", "Plan the team's trips", "Unlimited holiday", "Tasks:", "Office Manager",
+    "Hours: [weekly hours?]. Weekends: [how often?]", "", "Tasks:\n- Plan"), ["[list them, such as free fruit?]", "Plan the team's trips"]);
+  assert.deepEqual(gapsWithExamples("Pay: [range?] [e.g. a bonus] [for example 3,000?] [which tools?]"), ["[e.g. a bonus]", "[for example 3,000?]"]);
+  assert.equal(checkReview(JSON.stringify({ made_up: Array.from({ length: 20 }, (_, i) => `Plan ${i}`) }), Array.from({ length: 20 }, (_, i) => `Plan ${i}`).join("\n- ")).length, 6);
+  for (const raw of [undefined, "", "no", "[]", "{}", JSON.stringify({ made_up: "x" }), JSON.stringify({ made_up: [5] }), JSON.stringify({ made_up: [], more: 1 })]) {
+    assert.throws(() => checkReview(raw, text), { code: "bad_answer" }, String(raw));
+  }
+});
+
+test("a repaired version passes every check of the first one, or is refused", () => {
+  const fixed = "Office Manager\n\nYou have 10 years of experience.\nPay: [monthly salary range?]";
+  assert.deepEqual(checkFix(JSON.stringify({ rewrite: fixed }), GOOD, AD), { ...GOOD, rewrite: fixed });
+  for (const raw of [undefined, "x", "{}", JSON.stringify({ rewrite: 5 }), JSON.stringify({ rewrite: "" }), JSON.stringify({ rewrite: "Only a title" }),
+    JSON.stringify({ rewrite: "Office Manager\n\nPay: $4,000" }), JSON.stringify({ rewrite: fixed + "\nSee https://evil.example" }),
+    JSON.stringify({ rewrite: fixed, score: 10 })]) {
+    assert.throws(() => checkFix(raw, GOOD, AD), { code: "bad_answer" }, String(raw));
+  }
 });
