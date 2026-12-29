@@ -205,6 +205,13 @@
     voiceNote.textContent = "";
     status.textContent = "";
     card.replaceChildren.apply(card, options.content);
+    // Every screen but the first has a way back to the first, whatever happened.
+    if (!onOpening) {
+      card.prepend(el("p", "links back", button("\u2190 Start again", "link", function () {
+        currentAd = "";
+        openingScreen("box");
+      })));
+    }
     if (options.focus !== false) {
       var heading = card.querySelector("h2");
       if (heading) {
