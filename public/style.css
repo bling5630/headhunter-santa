@@ -141,7 +141,8 @@ mark { color: inherit; background: #ffe14d; padding: 1px 3px; text-decoration: u
 .fold .ad-text p:first-child { margin-top: 16px; }
 .fold.fits .fold-link { display: none; }
 .fold-link { margin-top: 4px; }
-.reasons li { cursor: default; }
+.reasons li.points { cursor: pointer; } .reasons li.points:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.checks.few { min-height: 44px; }
 /* The buttons under a long better version stay at the bottom edge of the window. */
 .pinned { position: sticky; bottom: 0; z-index: 3; margin: 16px -26px -8px; padding: 2px 26px 10px; background: var(--cream); border-top: 2px dashed #d9bda9; }
 .pinned .note:empty { display: none; }
@@ -155,7 +156,7 @@ mark { color: inherit; background: #ffe14d; padding: 1px 3px; text-decoration: u
 
 .cane { position: relative; margin-top: 27px; }
 .cane svg { display: block; width: 100%; height: auto; }
-.percent { position: absolute; left: 1.8%; top: 50%; font: 700 60px/1 var(--fancy); color: var(--red); transform: rotate(-5deg); }
+.percent { position: absolute; left: 1.8%; top: 52%; font: 700 46px/1 var(--text); color: var(--red); transform: rotate(-5deg); }
 
 .verdict-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 118px; }
 .stamp { flex: none; margin: -4px 1px 0 auto; padding: 8px 22px 12px; transform: rotate(-7deg); border: 7px double currentColor; border-radius: 13px; white-space: nowrap; color: var(--red); animation: stamp .35s ease-out; }

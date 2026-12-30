@@ -4,7 +4,7 @@ A rude Santa who judges job ads: naughty or nice, with a roast and a better vers
 
 Built for Fly.io Hack-mas 2026 (December 26, 2026 to January 1, 2027).
 
-Status: runs on a private Fly.io Sprite with a pretend AI. The real AI is written but not tried yet.
+Status: live at https://santa-camhw.sprites.app on a public Fly.io Sprite, with the real AI (Claude Haiku through the Sprite's OpenRouter connector).
 
 ## Run it
 
@@ -60,7 +60,7 @@ fly sprites exec -o hackmas -s santa --timeout 175s -- sh -c 'cd /tmp/santa_eval
 
 | Name | Default | On the Sprite | Meaning |
 | --- | --- | --- | --- |
-| `SANTA_BRAIN` | `pretend` | `pretend` | `pretend` or `openrouter` |
+| `SANTA_BRAIN` | `pretend` | `openrouter` | `pretend` or `openrouter` |
 | `SANTA_MODEL` | `anthropic/claude-haiku-5.5` | default | The model for OpenRouter |
 | `SANTA_HOST` | `127.0.0.1` | `0.0.0.0` | Where to listen |
 | `SANTA_PORT` | `8765` | `8080` | Port |
@@ -88,11 +88,12 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 - No real candidate or client data in this repository.
 - No API keys in this repository. Keys are held by Sprites connectors.
 - The server stores no ads and logs only status codes and times. The daily count is the only file it writes.
-- Santa's list stays in the visitor's browser: ad titles, scores, short notes, and each ad with Santa's answer so the ornament can show it again. Only the last title and score are sent with the next ad.
+- Santa's list stays in the visitor's browser: ad titles, scores, short notes, and each ad with Santa's answer so the ornament can show it again. When a visitor tries the same ad again, only the title and score of the earlier try are sent with it.
 - With the real AI on, ads go to OpenRouter and to Anthropic. The page says so and asks visitors not to paste personal data.
 
 ## Change log
 
+- 2026-12-30: Polish after a second walk through the live site: the waiting counter is readable, the privacy note says exactly what is sent, a folded verdict says how many marked parts are hidden and a click on a reason shows its words in the ad, all labels in a better version are bold, and the link preview picture is new.
 - 2026-12-30: From visitor feedback on long ads: the candy cane sits right under "Santa is reading…", a long ad is folded to its first lines on the waiting and verdict screens, the buttons under a long better version stay at the bottom edge of the window, and a "Clear the box" link empties the box.
 - 2026-12-30: "Last time" now compares only tries of the same ad (same title, or the better version the visitor is filling in); an unrelated earlier ad is no longer sent to the AI. Santa no longer calls the visitor by a job title or repeats a person's name from the text. The two samples have a "Next steps" line. New eval cases in `evals/voice_cases.js`; 72 of 72 runs passed.
 - 2026-12-30: Flow fixes after a walk through the live site: the browser's Back and Forward buttons move between screens, the better ad has "Back to the verdict", filling the gaps is explained and unfilled gaps get one warning before sending, a problem screen keeps the ad, "Clear the list" takes two clicks, and the box starts empty.

@@ -70,7 +70,8 @@
   function privacyNote() {
     if (mode === "openrouter") {
       return "Santa's brain is rented. Your ad flies to OpenRouter and to Anthropic, who run the AI model. " +
-        "So does the title and score of your last ad. So keep names, phone numbers and other personal data off the sleigh.";
+        "When you try the same ad again, the title and score of your earlier try go too. " +
+        "So keep names, phone numbers and other personal data off the sleigh.";
     }
     return (mode === "pretend"
       ? "Pretend mode: the real AI is off, so answers to your own ads are only pretend. Once it is on, "
@@ -299,19 +300,35 @@
   function folded(node, size) {
     var toggle = button("Show the whole ad", "link", function () { set(!wrap.classList.contains("closed")); });
     var wrap = el("div", "fold closed " + size, [node, el("p", "links fold-link", toggle)]);
+    var hiddenMarks = 0; // highlighted parts below the fold
     function set(closed) {
       wrap.classList.toggle("closed", closed);
-      toggle.textContent = closed ? "Show the whole ad" : "Show less";
+      toggle.textContent = !closed ? "Show less" : "Show the whole ad" +
+        (hiddenMarks ? " (" + hiddenMarks + (hiddenMarks === 1 ? " marked part is" : " marked parts are") + " further down)" : "");
       toggle.setAttribute("aria-expanded", String(!closed));
     }
-    wrap.open = function () { set(false); };
+    // Opens the ad and brings the part with these words into view.
+    wrap.open = function (words) {
+      set(false);
+      var marks = [].slice.call(node.querySelectorAll("mark"));
+      var wanted = typeof words === "string" && words ? marks.filter(function (mark) {
+        return words.indexOf(mark.textContent) !== -1 || mark.textContent.indexOf(words) !== -1;
+      })[0] : null;
+      if (wanted) { wanted.scrollIntoView({ block: "center", behavior: reducedMotion.matches ? "auto" : "smooth" }); }
+    };
     set(true);
     // Measured once it is on the page: a short ad needs no fold.
     requestAnimationFrame(function () {
       if (node.scrollHeight <= node.clientHeight + 6) {
         wrap.classList.remove("closed");
         wrap.classList.add("fits");
+        return;
       }
+      var edge = node.getBoundingClientRect().bottom - 30; // the last lines fade out
+      hiddenMarks = [].filter.call(node.querySelectorAll("mark"), function (mark) {
+        return mark.getBoundingClientRect().top > edge;
+      }).length;
+      set(true);
     });
     return wrap;
   }
@@ -319,7 +336,7 @@
   // "Pay: ..." becomes a bold label and the rest of the line.
   function labelled(decorate) {
     return function (line) {
-      var match = /^(Pay|Hours|Also):/.exec(line);
+      var match = /^(Pay|Hours|Also|Place|Location|Benefits|Tasks|You need|What you need|Requirements|Next steps):/.exec(line);
       if (!match) { return decorate(line); }
       return [el("strong", "", match[0])].concat(decorate(line.slice(match[0].length)));
     };
@@ -528,7 +545,7 @@
   // used out of the 25 seconds allowed, and says so.
   function waitingScreen(ad) {
     var cane = candyCane();
-    var checks = el("ul", "checks", el("li", "", [
+    var checks = el("ul", "checks few", el("li", "", [
       "Waiting for his answer… ", el("strong", "", SERVER_SECONDS + " seconds at most")
     ]));
     var id = show({
@@ -705,7 +722,11 @@
         el("span", "", reason.comment)
       ]);
       // The quoted words may be in the folded part of the ad: a click shows them.
-      item.addEventListener("click", fold.open);
+      if (reason.quote) {
+        item.classList.add("points");
+        item.title = "Show this part in the ad";
+        item.addEventListener("click", function () { fold.open(reason.quote); });
+      }
       reasons.append(item);
     });
 
@@ -836,15 +857,15 @@
       "He judged all the ads he can in one day. Please come back tomorrow."],
     busy: ["There is a queue. Yes, for you too.", "Take a number!", "Santa is busy", "Please try again in a minute."],
     too_slow: ["I fell asleep. Your ad did that.", "Wake up, boss!", "That took too long",
-      "Santa had no answer in time, so I stopped waiting. You can try again."],
+      "Santa had no answer in time, so the page stopped waiting. You can try again."],
     no_credit: ["The elves forgot to pay my bill.", "Oops. That was me.", "Santa's credit is used up",
       "He can't judge new ads right now. The two sample ads still work."],
-    bad_answer: ["I wrote nonsense. I will not show you that.", "I checked it. It was bad.", "Santa's answer failed our check",
+    bad_answer: ["I wrote nonsense. I will not show you that.", "I checked it. It was bad.", "Santa's answer failed the check",
       "Something in it was wrong, for example a quote that is not in your ad. So there is no score. You can try again."],
     offline: ["Hello? Hello! I can't hear you.", "Is it the wifi?", "No connection to Santa",
       "Check your internet connection and try again."],
     ai_failed: ["Something broke at the North Pole.", "It wasn't me!", "Santa can't answer right now",
-      "This is our problem, not your ad. Please try again later."]
+      "The problem is on Santa's side, not in your ad. Please try again later."]
   };
 
   function waitWords(seconds) {
