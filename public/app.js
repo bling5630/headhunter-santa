@@ -245,7 +245,7 @@
     card.replaceChildren.apply(card, options.content);
     // Every screen but the first has a way back to the first, whatever happened.
     if (!onOpening) {
-      card.prepend(el("p", "links back", button("\u2190 Start again", "link", function () {
+      card.prepend(el("p", "links back", button("Start again", "link", function () {
         // After a problem the ad got no score, so it stays in the box.
         if (!options.keepAd) { currentAd = ""; retryOf = null; }
         openingScreen("box");
@@ -836,7 +836,7 @@
             if (current > 0) { history.back(); } else { toVerdict(); }
           }) : ""
         ]), copied]),
-        sample ? el("p", "links", button("See a filled-in sample", "link", function () {
+        sample ? el("p", "links cookie", button("See a filled-in sample", "link", function () {
           currentAd = window.SantaSamples.nice.ad;
           retryOf = adTitle || null;
           openingScreen("box");

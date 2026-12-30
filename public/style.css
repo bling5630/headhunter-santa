@@ -101,7 +101,6 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .elf-tag summary { list-style: none; cursor: pointer; border-radius: 6px; }
 .elf-tag summary::-webkit-details-marker { display: none; }
 .elf-tag-short { margin-right: 6px; }
-.elf-tag-more { font-weight: 700; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .elf-tag[open] .elf-tag-more { display: none; }
 .elf-tag[open] .elf-tag-short { display: none; }
 .elf-tag > p { margin-top: 2px; }
@@ -130,7 +129,23 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .button.link { min-height: 32px; margin: 0; padding: 4px 0; font-size: 15px; background: none; border: 0; border-radius: 4px; box-shadow: none; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .button.link:active { transform: none; }
 
-.sample-tag { font-size: 15px; font-weight: 700; color: var(--green); margin-bottom: 10px; }
+/* Small helpers look like gingerbread biscuits with icing, not like web links. */
+.links.back .button.link, .fold-link .button.link, .links.cookie .button.link, .elf-tag-more {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 3px 15px 4px 7px;
+  font: 700 19px/1.1 var(--fancy); letter-spacing: .3px; color: #fff8e8; text-decoration: none;
+  background: #9c5a26; border: 2.5px solid var(--ink); border-radius: 999px; box-shadow: 0 3px 0 var(--ink);
+  outline: 1.5px dashed rgba(255, 248, 232, .85); outline-offset: -5.5px;
+  transform: rotate(-1.5deg); transition: transform .15s ease-out; }
+.links.back .button.link:hover, .fold-link .button.link:hover, .links.cookie .button.link:hover, summary:hover .elf-tag-more { transform: rotate(1.5deg) scale(1.05); }
+.links.back .button.link:focus-visible, .fold-link .button.link:focus-visible, .links.cookie .button.link:focus-visible { outline: 3px solid #1667d9; outline-offset: 3px; }
+.links.back .button.link::before, .fold-link .button.link::before, .links.cookie .button.link::before {
+  content: ""; flex: none; width: 24px; height: 26px; background: url("img/gingerbread.svg") center / contain no-repeat; }
+.fold-link .button.link::before, .links.cookie .button.link::before { width: 23px; height: 23px; background-image: url("img/star_cookie.svg"); }
+.fold-link .button.link { transform: rotate(1deg); font-size: 18px; }
+.elf-tag-more { display: inline-block; min-height: 0; padding: 1px 11px 3px; font-size: 16px; vertical-align: 1px; box-shadow: 0 2px 0 var(--ink); outline-offset: -4.5px; transform: rotate(-2deg); }
+/* Who wrote this answer: a small gift tag. */
+.sample-tag { position: relative; display: inline-block; margin-bottom: 10px; padding: 3px 13px 4px 27px; font: 700 18px/1.2 var(--fancy); color: var(--green); background: #fff3c4; border: 2px dashed var(--red); border-radius: 10px 10px 10px 3px; box-shadow: 3px 4px 0 #e7cfa0; transform: rotate(-2deg); }
+.sample-tag::before { content: ""; position: absolute; left: 9px; top: 50%; width: 9px; height: 9px; margin-top: -6px; border-radius: 50%; background: var(--cream); border: 2px solid var(--ink); }
 .reading-tag { position: absolute; top: 27px; right: 26px; margin: 0; }
 .ad-text p { margin-top: 18px; overflow-wrap: anywhere; }
 h2 + .ad-text p:first-child, h3 + .ad-text p:first-child { margin-top: 16px; }
@@ -254,7 +269,7 @@ mark { color: inherit; background: #ffe14d; padding: 1px 3px; text-decoration: u
   .ad-box { height: 400px; margin-top: 18px; }
   .links { gap: 0 20px; } .button.link { min-height: 44px; }
   .actions { row-gap: 9px; }
-  .verdict-top { min-height: 86px; } .sample-tag { font-size: 14px; } .reading-tag { position: static; margin-bottom: 4px; }
+  .verdict-top { min-height: 86px; } .sample-tag { font-size: 16px; } .reading-tag { position: static; margin-bottom: 4px; }
   .stamp { margin: -6px 1px 0 auto; padding: 7px 20px 11px; } .stamp-word { font-size: 44px; } .stamp-score { vertical-align: 4px; margin-left: 7px; }
   .percent { font-size: 38px; top: 46%; } .checks { margin-top: 22px; }
   .santa-list li { gap: 10px; } .list-verdict { font-size: 26px; width: 84px; }
