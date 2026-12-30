@@ -129,7 +129,9 @@ mark { color: inherit; background: #ffe14d; padding: 1px 3px; text-decoration: u
 .list-verdict.nice { color: var(--green); }
 .santa-list li:has(.list-actions) { flex-wrap: wrap; }
 .santa-list li:has(.list-actions) .list-ad { flex-basis: 150px; }
-.list-actions { display: flex; justify-content: flex-end; gap: 8px; width: 104px; margin-left: auto; }
+.list-actions { display: flex; justify-content: flex-end; gap: 8px; width: 112px; margin-left: auto; }
+.icon-with-word { display: grid; justify-items: center; gap: 6px; width: 52px; }
+.icon-word { font-size: 13px; font-weight: 700; line-height: 1; color: #6f3a40; }
 .button.icon { display: grid; place-items: center; width: 48px; height: 48px; min-height: 48px; padding: 0; background: #e4f3ff; border-radius: 50%; box-shadow: 0 4px 0 var(--ink); }
 .button.icon svg { width: 32px; height: 37px; transition: transform .2s ease-out; }
 .ornament { transform-origin: 50% 8%; } .snowman { transform-origin: 50% 100%; }

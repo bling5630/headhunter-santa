@@ -683,7 +683,10 @@
     var node = button(document.getElementById(template).content.firstElementChild.cloneNode(true), "icon", onClick);
     node.setAttribute("aria-label", label);
     node.title = hint;
-    return node;
+    // The word under the picture says what the button does.
+    var word = el("span", "icon-word", hint);
+    word.setAttribute("aria-hidden", "true");
+    return el("span", "icon-with-word", [node, word]);
   }
 
   // The ornament shows the verdict again; the snowman takes the row off the list.
