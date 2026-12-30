@@ -328,7 +328,8 @@
       el("p", "links", [
         button("Naughty sample", "link", load("naughty")),
         button("Nice sample", "link", load("nice")),
-        button("Santa's list", "link", function () { currentAd = box.value; listScreen(); })
+        button("Santa's list", "link", function () { currentAd = box.value; listScreen(); }),
+        button("How Santa judges", "link", function () { currentAd = box.value; rulesScreen(); })
       ])
     );
 
@@ -703,6 +704,126 @@
       status.textContent = "Deleted “" + row.title + "” from the list.";
     }));
     return actions;
+  }
+
+  // ---------- How Santa judges: his rules and where they come from ----------
+
+  // One place for the rules and their sources, so the two parts cannot drift apart.
+  var SOURCES = {
+    pragmatic: { name: "Gergely Orosz, The Pragmatic Engineer: Job Ads to Hire Software Engineers",
+      link: "https://blog.pragmaticengineer.com/job-ads-for-software-engineers/",
+      about: "2022. What worked and what failed in about 100 posts on his job board." },
+    posthog_ads: { name: "Charles Cook, PostHog: Obvious and non-obvious ways to write great job ads",
+      link: "https://posthog.com/founders/write-great-job-ads",
+      about: "2024. How a software company writes its own ads." },
+    posthog_posts: { name: "Jina Yoon, PostHog: 10x job posts for 10x engineers",
+      link: "https://posthog.com/newsletter/10x-job-posts",
+      about: "2026. Real ads from software companies, taken apart." },
+    interviewing: { name: "Aline Lerner, interviewing.io: How to write (actually) good job descriptions",
+      link: "https://interviewing.io/blog/how-to-write-good-job-descriptions",
+      about: "2021. Attract the right people; do not try to keep others out." },
+    larson: { name: "Will Larson: Your hiring funnel",
+      link: "https://lethain.com/hiring-funnel/",
+      about: "2018. Describe the work honestly, in its best light." },
+    majors: { name: "Charity Majors: In Praise of \u201cNormal\u201d Engineers",
+      link: "https://charity.wtf/2025/06/19/in-praise-of-normal-engineers/",
+      about: "2025. Why the hunt for \u201c10x\u201d heroes is the wrong hunt." },
+    lopp: { name: "Michael Lopp, Rands in Repose: Wanted",
+      link: "https://randsinrepose.com/archives/wanted/",
+      about: "2010. Good people join when you keep telling them they are wanted." },
+    bock: { name: "Laszlo Bock in Wired: Here\u2019s Google\u2019s Secret to Hiring the Best People",
+      link: "https://www.wired.com/2015/04/hire-like-google/",
+      about: "2015. Years of experience say little about how someone will do. A sample of the work says most." },
+    hightower: { name: "Kelsey Hightower on the Humans+Tech podcast",
+      link: "https://www.buzzsprout.com/800381/9624854",
+      about: "2021. Ads that asked for endless years of experience kept him from applying at all." },
+    latent: { name: "Latent Space: How To Hire AI Engineers",
+      link: "https://www.latent.space/p/hiring",
+      about: "2024, with James Brady and Adam Wiggins of Elicit. They look for real projects, side projects included." },
+    tokyodev: { name: "Paul McMahon, TokyoDev: Writing Developer Job Postings",
+      link: "https://www.tokyodev.com/articles/writing-developer-job-posting",
+      about: "2015. A developer job board on what developers read." },
+    holloway: { name: "Ozzie Osman, Holloway Guide to Technical Recruiting and Hiring: Job Descriptions",
+      link: "https://holloway.com/g/technical-recruiting-hiring/sections/job-descriptions",
+      about: "2019. A handbook written by hiring managers." },
+    openai: { name: "OpenAI: Interview Guide",
+      link: "https://openai.com/interview-guide/",
+      about: "An AI lab that lists its hiring steps and how long each takes." },
+    anthropic: { name: "Anthropic: Guidance on Candidates\u2019 AI Usage",
+      link: "https://www.anthropic.com/candidate-ai-guidance",
+      about: "2025. An AI lab that tells applicants the rules of each step before they start." },
+    fly: { name: "Fly.io: Our Hiring Process",
+      link: "https://fly.io/docs/hiring/hiring",
+      about: "Every hiring step, told before you apply. No interviews and no resumes." },
+    eu: { name: "European Commission: New EU rules on pay transparency explained",
+      link: "https://commission.europa.eu/news-and-media/news/new-eu-rules-pay-transparency-explained-2026-06-05_en",
+      about: "June 2026. Each EU country applies the rules in its own way and time." },
+    govuk: { name: "GOV.UK: Make job descriptions inclusive",
+      link: "https://www.gov.uk/government/publications/make-job-descriptions-inclusive/make-job-descriptions-inclusive",
+      about: "March 2026. Also says: check what an AI writes for you." }
+  };
+
+  var RULES = [
+    { name: "Say the pay.", from: ["pragmatic", "posthog_ads", "eu"],
+      text: "A number or a range. \u201cCompetitive\u201d reads as low." },
+    { name: "Say the hours and the place.", from: ["posthog_ads", "holloway"],
+      text: "For remote jobs, also the time zones." },
+    { name: "Use a plain title and plain words.", from: ["posthog_posts", "majors", "govuk"],
+      text: "No ninjas, no 10x heroes, no jargon, nothing that fits only some people." },
+    { name: "Show the real work.", from: ["posthog_posts", "interviewing", "larson", "latent"],
+      text: "Real tasks or projects, not lines any company could write." },
+    { name: "Ask for little.", from: ["pragmatic", "interviewing", "bock", "hightower", "latent", "tokyodev", "govuk"],
+      text: "Only true deal-breakers. Things done beat years served. Santa marks a long list; you decide what to cut." },
+    { name: "Name real benefits.", from: ["posthog_ads"],
+      text: "\u201cFast-paced\u201d is not a benefit. Five exact ones beat ten empty ones." },
+    { name: "Sell the job, not the company.", from: ["pragmatic", "interviewing", "lopp", "holloway"],
+      text: "What the person will own and learn comes first. The company story stays short." },
+    { name: "Say what happens next.", from: ["pragmatic", "posthog_ads", "tokyodev", "openai", "anthropic", "fly"],
+      text: "The hiring steps, and about how long they take." }
+  ];
+
+  function sourceLink(key) {
+    var link = el("a", "", SOURCES[key].name);
+    link.href = SOURCES[key].link;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    return link;
+  }
+
+  function rulesScreen() {
+    var keys = Object.keys(SOURCES);
+    var content = [
+      el("h2", "fancy", "How Santa judges"),
+      el("ol", "rules steps", [
+        el("li", "", "He scores your ad from 0 to 10 with the eight rules below."),
+        el("li", "", "For a naughty ad he writes a better one. A fact you did not give stays a [gap] for you to fill."),
+        el("li", "", "He reads his own version again and cuts what he made up. He is an AI and can still be wrong, so check it.")
+      ]),
+      el("h3", "", "His rules"),
+      el("ol", "rules", RULES.map(function (rule) {
+        return el("li", "", [
+          el("strong", "", rule.name), " " + rule.text + " ",
+          el("span", "rule-from", rule.from.map(function (key) {
+            return keys.indexOf(key) + 1;
+          }).sort(function (a, b) { return a - b; }).map(function (n) { return "[" + n + "]"; }).join(" "))
+        ]);
+      })),
+      el("h3", "", "Where the rules come from"),
+      el("p", "note", "Santa did not make the rules up. The numbers after each rule point to these pages."),
+      el("ol", "rules sources", keys.map(function (key) {
+        return el("li", "", [sourceLink(key), el("span", "source-about", " " + SOURCES[key].about)]);
+      })),
+      el("p", "note", "Their authors did not make, check or approve Headhunter Santa. Not legal advice."),
+      el("div", "row actions", [
+        button("Back to my ad", "main", function () { openingScreen("box"); })
+      ])
+    ];
+    show({
+      mood: "kind",
+      says: "I did not make these rules up. People who hire for a living did. I only shout them.",
+      elf: "He reads a lot, you know.",
+      content: content
+    });
   }
 
   function listScreen() {

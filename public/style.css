@@ -118,6 +118,11 @@ mark { color: inherit; background: #ffe14d; padding: 1px 3px; text-decoration: u
 .self-check.doubt { border-left-color: #b0126a; background: #fde6f2; }
 .self-check ul { margin: 8px 0 0 20px; }
 .self-check li { margin-top: 4px; }
+.rules { margin: 10px 0 0 26px; padding: 0; }
+.rules li { margin-top: 9px; }
+.rules a { color: var(--green); font-weight: 700; overflow-wrap: anywhere; }
+.rule-from { font-size: 14px; color: #6f3a40; white-space: nowrap; }
+.source-about { display: block; font-size: 15px; color: #6f3a40; }
 
 .fancy { font: 700 48px/1.1 var(--fancy); color: var(--red); }
 .santa-list { margin-top: 16px; }

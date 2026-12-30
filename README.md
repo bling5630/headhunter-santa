@@ -92,6 +92,7 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 
 ## Change log
 
+- 2026-12-30: New screen "How Santa judges": his eight rules and the pages they come from. The list of rules and sources is in `public/app.js`.
 - 2026-12-30: Santa's prompt now scores with eight rules, and a better version ends with a "Next steps:" line: the ad's own hiring steps, or a gap that asks for them. Measured with the evals: 66 of 66 runs passed.
 - 2026-12-30: A reason is now dropped, and the answer kept, when it quotes words the ad does not have, more than one line, or more than 200 characters; more than five reasons are cut to the first five. Before, each of these threw the whole answer away.
 - 2026-12-30: Santa now decides first whether the title of an ad names the job its text describes (new `title_fits` field in the AI's answer, not sent to the page). If it does not, the score is at most 4 and the better version gets a title that fits. Measured with the new evals: 7 of 12 runs passed before, 31 of 31 after.
