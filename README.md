@@ -93,6 +93,7 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 
 ## Change log
 
+- 2026-12-30: From visitor feedback on long ads: the candy cane sits right under "Santa is reading…", a long ad is folded to its first lines on the waiting and verdict screens, the buttons under a long better version stay at the bottom edge of the window, and a "Clear the box" link empties the box.
 - 2026-12-30: "Last time" now compares only tries of the same ad (same title, or the better version the visitor is filling in); an unrelated earlier ad is no longer sent to the AI. Santa no longer calls the visitor by a job title or repeats a person's name from the text. The two samples have a "Next steps" line. New eval cases in `evals/voice_cases.js`; 72 of 72 runs passed.
 - 2026-12-30: Flow fixes after a walk through the live site: the browser's Back and Forward buttons move between screens, the better ad has "Back to the verdict", filling the gaps is explained and unfilled gaps get one warning before sending, a problem screen keeps the ad, "Clear the list" takes two clicks, and the box starts empty.
 - 2026-12-30: The two-column page sizes itself to the window (74% to 135%, by window height and width, with the CSS `zoom` property; a browser without it stays at 100%). The string of lights on the job ad window no longer lets the page scroll sideways.

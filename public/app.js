@@ -293,6 +293,29 @@
     return box;
   }
 
+  // A long text shows only its first lines, with a link that opens the rest.
+  // `size` is "short" (while waiting) or "tall" (under a verdict). A text that
+  // fits anyway gets no link.
+  function folded(node, size) {
+    var toggle = button("Show the whole ad", "link", function () { set(!wrap.classList.contains("closed")); });
+    var wrap = el("div", "fold closed " + size, [node, el("p", "links fold-link", toggle)]);
+    function set(closed) {
+      wrap.classList.toggle("closed", closed);
+      toggle.textContent = closed ? "Show the whole ad" : "Show less";
+      toggle.setAttribute("aria-expanded", String(!closed));
+    }
+    wrap.open = function () { set(false); };
+    set(true);
+    // Measured once it is on the page: a short ad needs no fold.
+    requestAnimationFrame(function () {
+      if (node.scrollHeight <= node.clientHeight + 6) {
+        wrap.classList.remove("closed");
+        wrap.classList.add("fits");
+      }
+    });
+    return wrap;
+  }
+
   // "Pay: ..." becomes a bold label and the rest of the line.
   function labelled(decorate) {
     return function (line) {
@@ -368,6 +391,7 @@
     function load(name) {
       return function () {
         retryOf = null;
+        clearRow.hidden = false;
         box.value = window.SantaSamples[name].ad;
         error.textContent = "";
         box.focus();
@@ -397,8 +421,21 @@
       note
     ]);
 
+    var clear = button("Clear the box", "link", function () {
+      box.value = "";
+      currentAd = "";
+      retryOf = null;
+      error.textContent = "";
+      clearRow.hidden = true;
+      box.focus();
+    });
+    // Written like the warning by the Ask Santa button, with an angel where that one has a Krampus.
+    var clearRow = el("span", "aside clear-aside", [clear, tinyFace("angel", "0 0 36 27", ANGEL)]);
+    clearRow.hidden = !box.value;
+    box.addEventListener("input", function () { clearRow.hidden = !box.value; });
+
     form.append(
-      heading,
+      el("div", "box-top", [heading, clearRow]),
       box,
       error,
       el("div", "row ask", [ask, warning()]),
@@ -500,10 +537,10 @@
       elf: "Uh-oh. He put his glasses on.",
       content: [
         el("h2", "", "Santa is reading…"),
-        el("h3", "", headingOf(ad)),
-        adText(withoutTitle(ad), plain),
         cane.node,
-        checks
+        checks,
+        el("h3", "", headingOf(ad)),
+        folded(adText(withoutTitle(ad), plain), "short")
       ]
     });
     var started = performance.now();
@@ -550,10 +587,10 @@
       content: [
         tag,
         el("h2", "", "Santa is reading…"),
-        el("h3", "", titleOf(ad)),
-        adText(withoutTitle(ad), plain),
         cane.node,
-        checks
+        checks,
+        el("h3", "", titleOf(ad)),
+        folded(adText(withoutTitle(ad), plain), "short")
       ]
     });
 
@@ -602,6 +639,39 @@
     return svg;
   }
 
+  // Small faces drawn in the page's own style: [path, fill, stroke if not ink].
+  var KRAMPUS = [ // Santa's grumpy rival, sticking his tongue out
+    ["M8 10C3 8 2 4 4 1c2 3 4 4 7 5zM20 10c5-2 6-6 4-9-2 3-4 4-7 5z", "#ffe9a8"],      // horns
+    ["M14 6c6 0 10 4 10 10s-4 10-10 10S4 22 4 16 8 6 14 6z", "#8a4b2a"],                 // head
+    ["M3 15l-2.500 3 4 1zM25 15l2.500 3-4 1z", "#8a4b2a"],                                  // ears
+    ["M9 14.500a1.700 1.700 0 1 0 3.400 0a1.700 1.700 0 1 0-3.400 0zM15.600 14.500a1.700 1.700 0 1 0 3.400 0a1.700 1.700 0 1 0-3.400 0z", "#ffd23f"], // eyes
+    ["M7.500 11l5 2M20.500 11l-5 2M8.500 19.500c3.500 3 7.500 3 11 0", "none"],                // brows and grin
+    ["M12.500 21.500c0 4 .800 7 2 7s2-3 1.500-7z", "#e8243c"]                                // tongue
+  ];
+  var ANGEL = [ // the Krampus's opposite: wings, a halo and a quiet smile
+    ["M12 16C7 5 0 7 1 14c1 6 6 9 12 7zM24 16c5-11 12-9 11-2-1 6-6 9-12 7z", "#fff"],             // wings
+    ["M5 13c2 2 4 3 7 3M31 13c-2 2-4 3-7 3", "none", "#b9c6d6"],                                  // feathers
+    ["M18 9c4.700 0 8 3.600 8 8s-3.300 8-8 8-8-3.600-8-8 3.300-8 8-8z", "#f7bd96"],                  // head
+    ["M10.200 16c.600-7.500 15-7.500 15.600 0-3.400-3.200-12.200-3.200-15.600 0z", "#ffd23f"],              // hair
+    ["M11.500 4.500a6.500 2.200 0 1 0 13 0a6.500 2.200 0 1 0-13 0z", "none", "#f0a51f"],               // halo
+    ["M13.600 18c.800-1.300 2.100-1.300 2.900 0M19.500 18c.800-1.300 2.100-1.300 2.900 0M15 21c1.800 1.600 4.200 1.600 6 0", "none"] // eyes and smile
+  ];
+
+  function tinyFace(className, viewBox, parts) {
+    var svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", viewBox);
+    svg.setAttribute("class", className);
+    svg.setAttribute("aria-hidden", "true");
+    parts.forEach(function (part) {
+      var path = document.createElementNS(SVG, "path");
+      path.setAttribute("d", part[0]);
+      path.setAttribute("fill", part[1]);
+      if (part[2]) { path.setAttribute("stroke", part[2]); }
+      svg.append(path);
+    });
+    return svg;
+  }
+
   // The warning next to the "Ask Santa" button: a scribble with a curly arrow
   // that points at the button, and a tiny Krampus after the last word.
   function warning() {
@@ -612,24 +682,7 @@
     var line = document.createElementNS(SVG, "path");
     line.setAttribute("d", "M43 6C32 0 22 4 26 12c3 6 11 2 7-4C28 1 12 6 5 19M4 9l1 10 10-3");
     svg.append(line);
-    // A tiny Krampus, Santa's grumpy rival, sticking his tongue out.
-    var krampus = document.createElementNS(SVG, "svg");
-    krampus.setAttribute("viewBox", "0 0 28 30");
-    krampus.setAttribute("class", "krampus");
-    krampus.setAttribute("aria-hidden", "true");
-    [
-      ["M8 10C3 8 2 4 4 1c2 3 4 4 7 5zM20 10c5-2 6-6 4-9-2 3-4 4-7 5z", "#ffe9a8"],      // horns
-      ["M14 6c6 0 10 4 10 10s-4 10-10 10S4 22 4 16 8 6 14 6z", "#8a4b2a"],                 // head
-      ["M3 15l-2.500 3 4 1zM25 15l2.500 3-4 1z", "#8a4b2a"],                                  // ears
-      ["M9 14.500a1.700 1.700 0 1 0 3.400 0a1.700 1.700 0 1 0-3.400 0zM15.600 14.500a1.700 1.700 0 1 0 3.400 0a1.700 1.700 0 1 0-3.400 0z", "#ffd23f"], // eyes
-      ["M7.500 11l5 2M20.500 11l-5 2M8.500 19.500c3.500 3 7.500 3 11 0", "none"],                // brows and grin
-      ["M12.500 21.500c0 4 .800 7 2 7s2-3 1.500-7z", "#e8243c"]                                // tongue
-    ].forEach(function (part) {
-      var path = document.createElementNS(SVG, "path");
-      path.setAttribute("d", part[0]);
-      path.setAttribute("fill", part[1]);
-      krampus.append(path);
-    });
+    var krampus = tinyFace("krampus", "0 0 28 30", KRAMPUS);
     return el("span", "aside", [svg, el("span", "aside-words", "He is honest. You may cry."), krampus]);
   }
 
@@ -641,20 +694,26 @@
     var previous = seen ? seen.previous : fromList ? null : remember(title, answer, ad, source);
     function again() { verdictScreen(ad, answer, source, fromList, { previous: previous }); }
 
+    var text = adText(withoutTitle(ad), labelled(highlighter(answer)));
+    text.classList.add(answer.verdict);
+    var fold = folded(text, "tall");
+
     var reasons = el("ul", "reasons " + answer.verdict);
     answer.reasons.forEach(function (reason) {
-      reasons.append(el("li", "", [
+      var item = el("li", "", [
         el("strong", "", reason.title || (reason.quote ? "“" + reason.quote + "”" : "Missing")),
         el("span", "", reason.comment)
-      ]));
+      ]);
+      // The quoted words may be in the folded part of the ad: a click shows them.
+      item.addEventListener("click", fold.open);
+      reasons.append(item);
     });
 
     var content = [
       el("div", "verdict-top", [sourceTag(source), stamp(answer)]),
       el("h2", "", headingOf(ad)),
-      adText(withoutTitle(ad), labelled(highlighter(answer)))
+      fold
     ];
-    content[2].classList.add(answer.verdict);
     if (answer.reasons.length) { content.push(reasons); }
 
     if (nice && previous) {
@@ -730,10 +789,11 @@
       content: [
         el("p", "sample-tag", "Santa's version (" + (source === "openrouter" ? "AI" : source) + ")"),
         el("h2", "", gaps(titleOf(rewrite))),
-        adText(withoutTitle(rewrite), labelled(gaps)),
         selfCheck(answer.check),
+        adText(withoutTitle(rewrite), labelled(gaps)),
         el("p", "gap-help", !hasGaps ? "Santa can be wrong. Check every fact before you use this ad." : "Pink gaps are facts Santa doesn't know. He won't make them up, so you fill them in."),
-        el("div", "row actions", [
+        // The buttons stay at the bottom edge of the window under a long ad.
+        el("div", "pinned", [el("div", "row actions", [
           button(hasGaps ? "Fill the gaps and ask again" : "Ask Santa again", "main", function () {
             currentAd = rewrite;
             retryOf = adTitle || null;
@@ -754,13 +814,12 @@
           toVerdict ? button("Back to the verdict", "", function () {
             if (current > 0) { history.back(); } else { toVerdict(); }
           }) : ""
-        ]),
+        ]), copied]),
         sample ? el("p", "links", button("See a filled-in sample", "link", function () {
           currentAd = window.SantaSamples.nice.ad;
           retryOf = adTitle || null;
           openingScreen("box");
-        })) : "",
-        copied
+        })) : ""
       ],
       again: function () { betterScreen(answer, source, toVerdict, adTitle); }
     });
