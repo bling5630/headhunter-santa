@@ -6,10 +6,11 @@ import { checkAnswer } from "../lib/check_answer.js";
 import { ANSWER_SCHEMA, SYSTEM_PROMPT, WRONG_TITLE_UP_TO } from "../lib/santa_prompt.js";
 import { CASES as TITLE_CASES } from "../evals/title_cases.js";
 import { RULE_CASES } from "../evals/rule_cases.js";
+import { VOICE_CASES } from "../evals/voice_cases.js";
 import { firstLine, grade } from "../evals/grade.js";
 import { AD, GOOD, answer } from "./helpers.js";
 
-const CASES = [...TITLE_CASES, ...RULE_CASES];
+const CASES = [...TITLE_CASES, ...RULE_CASES, ...VOICE_CASES];
 
 test("Santa is asked about the title before the score", () => {
   assert.equal(ANSWER_SCHEMA.required[0], "title_fits");
@@ -45,7 +46,7 @@ test("every eval case is complete and uses a made-up ad", () => {
     assert.ok(["wrong", "fine", "any"].includes(c.title), c.name);
     assert.ok(c.ad.length > 100 && c.ad.length <= 10000, c.name);
     assert.ok(c.rewriteTitle instanceof RegExp && c.rewriteNever instanceof RegExp, c.name);
-    assert.match(c.ad, /made-up/, `${c.name} must say that it is made up`);
+    assert.match(c.ad, /made-up|kitalált/i, `${c.name} must say that it is made up`);
     if (c.title === "wrong") { assert.ok(c.maxScore <= 5, c.name); }
     if (c.last) { assert.ok(typeof c.last.title === "string" && Number.isInteger(c.last.score), c.name); }
   }
@@ -87,4 +88,16 @@ test("the grader leaves a fitting title alone and flags a false alarm", () => {
     rewrite: "[job title?]\n\nYou lead recruitment projects." }), []);
   assert.deepEqual(grade(none, { score: 4, verdict: "naughty", reasons: [{ quote: "", comment: "No pay." }],
     rewrite: "Head of People Magic\n\nYou lead recruitment projects." }), ['the better version is titled "Head of People Magic"']);
+});
+
+test("the grader catches Santa using a name or blaming another visitor", () => {
+  const name = VOICE_CASES.find((c) => c.name === "voice_never_repeats_a_name_from_the_text");
+  const base = { score: 2, verdict: "naughty", note: "A CV.", reasons: [{ quote: "", comment: "Not a job ad." }], rewrite: "" };
+  assert.deepEqual(grade(name, { ...base, roast: "This is a CV, not a job ad." }), []);
+  assert.deepEqual(grade(name, { ...base, roast: "Nice try, Anna." }), ['Santa says "Anna"']);
+
+  const own = VOICE_CASES.find((c) => c.name === "voice_second_try_is_your_own_try");
+  const nice = { score: 8, verdict: "nice", note: "Clear.", reasons: [], rewrite: "" };
+  assert.deepEqual(grade(own, { ...nice, roast: "Your last try got a 3. Better." }), []);
+  assert.deepEqual(grade(own, { ...nice, roast: "The last visitor scored 3." }), ['Santa says "last visitor"']);
 });

@@ -46,6 +46,7 @@ The tests use a pretend AI and a fake gateway. They cost nothing.
 
 - `evals/title_cases.js`: ads whose title and text describe different jobs, plus ads where the title is fine.
 - `evals/rule_cases.js`: ads for the eight rules on the "How Santa judges" screen.
+- `evals/voice_cases.js`: how Santa speaks to the visitor (no names, no "last visitor").
 - `evals/grade.js`: the grader. Its own tests are in `test/title_fit.test.js`.
 - `evals/run.mjs`: the runner. It works only inside the Sprite and costs a few AI calls per case.
 
@@ -92,6 +93,7 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 
 ## Change log
 
+- 2026-12-30: "Last time" now compares only tries of the same ad (same title, or the better version the visitor is filling in); an unrelated earlier ad is no longer sent to the AI. Santa no longer calls the visitor by a job title or repeats a person's name from the text. The two samples have a "Next steps" line. New eval cases in `evals/voice_cases.js`; 72 of 72 runs passed.
 - 2026-12-30: Flow fixes after a walk through the live site: the browser's Back and Forward buttons move between screens, the better ad has "Back to the verdict", filling the gaps is explained and unfilled gaps get one warning before sending, a problem screen keeps the ad, "Clear the list" takes two clicks, and the box starts empty.
 - 2026-12-30: The two-column page sizes itself to the window (74% to 135%, by window height and width, with the CSS `zoom` property; a browser without it stays at 100%). The string of lights on the job ad window no longer lets the page scroll sideways.
 - 2026-12-30: Less scrolling: the opening page fits one screen (shorter ad box, the privacy note folded to one line that opens on a click), Santa stays in view beside a long window, a new screen starts at its top, and the fireplace follows the content with no fixed gap.

@@ -23,6 +23,7 @@
 
   var GAP = /\[[^\]\n]+\?\]/; // a gap Santa left: a question in square brackets
   var currentAd = ""; // the box starts empty; the samples are one click away
+  var retryOf = null; // title of the ad whose better version is in the box
   var onOpening = true;
   var mode = ""; // "pretend" or "openrouter", told by the server
   var run = 0; // increases on every screen change, so old timers stop
@@ -45,7 +46,7 @@
   // Sends an ad to Santa's server. Resolves to {mode, answer} or rejects with
   // {code, wait}. The server has already checked the answer.
   function judge(ad) {
-    var last = loadList()[0];
+    var last = earlierTry(titleOf(ad));
     var stop = new AbortController();
     var timer = setTimeout(function () { stop.abort(); }, (SERVER_SECONDS + 7) * 1000);
     return fetch("api/judge", {
@@ -153,9 +154,20 @@
     }
   }
 
+  // The earlier try of this ad, if there is one: a row with the same title, or
+  // the ad whose better version the visitor is working on. An unrelated ad is
+  // never compared, so "Last time" always means the same job.
+  function earlierTry(title) {
+    var list = loadList();
+    function titled(wanted) {
+      return list.filter(function (row) { return row.title === wanted; })[0] || null;
+    }
+    return titled(title) || (retryOf ? titled(retryOf) : null);
+  }
+
   function remember(title, answer, ad, source) {
     var list = loadList();
-    var previous = list[0] || null;
+    var previous = earlierTry(title);
     var rest = list.filter(function (row) { return row.title !== title; });
     // The same ad with the same score is not a new try.
     if (previous && previous.title === title && previous.score === answer.score) { previous = null; }
@@ -234,7 +246,7 @@
     if (!onOpening) {
       card.prepend(el("p", "links back", button("\u2190 Start again", "link", function () {
         // After a problem the ad got no score, so it stays in the box.
-        if (!options.keepAd) { currentAd = ""; }
+        if (!options.keepAd) { currentAd = ""; retryOf = null; }
         openingScreen("box");
       })));
     }
@@ -355,6 +367,7 @@
 
     function load(name) {
       return function () {
+        retryOf = null;
         box.value = window.SantaSamples[name].ad;
         error.textContent = "";
         box.focus();
@@ -654,13 +667,13 @@
 
     var actions = el("div", "row actions");
     if (answer.rewrite) {
-      actions.append(button("Show me a better ad", "main", function () { betterScreen(answer, source, again); }));
+      actions.append(button("Show me a better ad", "main", function () { betterScreen(answer, source, again, title); }));
     } else if (!fromList) {
       actions.append(button("See Santa's list", "main", listScreen));
     }
     actions.append(fromList
       ? button("Back to Santa's list", answer.rewrite ? "" : "main", listScreen)
-      : button("Try another ad", "", function () { currentAd = ""; openingScreen("box"); }));
+      : button("Try another ad", "", function () { currentAd = ""; retryOf = null; openingScreen("box"); }));
     content.push(actions);
 
     show({
@@ -697,7 +710,8 @@
   }
 
   // `toVerdict` draws the verdict this better version belongs to.
-  function betterScreen(answer, source, toVerdict) {
+  // `adTitle` is the title of the ad that this version improves.
+  function betterScreen(answer, source, toVerdict, adTitle) {
     var rewrite = answer.rewrite;
     var sample = source === "sample";
     var hasGaps = /\[[^\]\n]+\]/.test(rewrite);
@@ -722,6 +736,7 @@
         el("div", "row actions", [
           button(hasGaps ? "Fill the gaps and ask again" : "Ask Santa again", "main", function () {
             currentAd = rewrite;
+            retryOf = adTitle || null;
             openingScreen("gap");
           }),
           button("Copy the ad", "", function () {
@@ -742,11 +757,12 @@
         ]),
         sample ? el("p", "links", button("See a filled-in sample", "link", function () {
           currentAd = window.SantaSamples.nice.ad;
+          retryOf = adTitle || null;
           openingScreen("box");
         })) : "",
         copied
       ],
-      again: function () { betterScreen(answer, source, toVerdict); }
+      again: function () { betterScreen(answer, source, toVerdict, adTitle); }
     });
   }
 
@@ -972,7 +988,7 @@
         : "These five are made-up examples. Your own ads will take their place.")
     ];
     var actions = el("div", "row actions", [
-      button("Judge a new ad", "main", function () { openingScreen("box"); })
+      button("Judge a new ad", "main", function () { retryOf = null; openingScreen("box"); })
     ]);
     if (list.length) {
       // Clearing cannot be undone, so it takes two clicks on the same button.

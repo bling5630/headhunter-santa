@@ -9,6 +9,7 @@ import { judgeAndCheck } from "../lib/santa_agent.js";
 import { readSettings } from "../lib/settings.js";
 import { CASES as TITLE_CASES } from "./title_cases.js";
 import { RULE_CASES } from "./rule_cases.js";
+import { VOICE_CASES } from "./voice_cases.js";
 import { firstLine, grade } from "./grade.js";
 
 const times = Number(process.argv[2] || 2);
@@ -20,7 +21,7 @@ let lastSaid = "";
 const keep = (step) => async (...args) => { lastSaid = await real[step](...args); return lastSaid; };
 const brain = { mode: real.mode, ask: keep("ask"), review: keep("review"), fix: keep("fix") };
 
-const CASES = [...TITLE_CASES, ...RULE_CASES];
+const CASES = [...TITLE_CASES, ...RULE_CASES, ...VOICE_CASES];
 let failed = 0, total = 0, noAnswer = 0;
 for (const testCase of CASES.filter((c) => c.name.includes(only))) {
   for (let turn = 1; turn <= times; turn++) {
@@ -38,7 +39,7 @@ for (const testCase of CASES.filter((c) => c.name.includes(only))) {
       line = `${wrong.length ? "FAIL" : "pass"}  ${testCase.name} #${turn}  score ${answer.score}, ` +
         `title "${firstLine(answer.rewrite) || "-"}", check ${check ? check.state : "none"}` +
         wrong.map((w) => `\n        - ${w}`).join("") +
-        (wrong.length ? `\n        reasons: ${JSON.stringify(answer.reasons)}` : "");
+        (wrong.length ? `\n        roast: ${answer.roast}\n        note: ${answer.note}\n        reasons: ${JSON.stringify(answer.reasons)}` : "");
     } catch (error) {
       failed += 1;
       noAnswer += 1; // the visitor would see an error screen

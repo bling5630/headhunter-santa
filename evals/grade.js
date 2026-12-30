@@ -25,6 +25,11 @@ export function grade(testCase, answer) {
   if (testCase.reasonSays && !answer.reasons.some((reason) => testCase.reasonSays.test(reason.comment))) {
     wrong.push(`no reason matches ${testCase.reasonSays}`);
   }
+  if (testCase.saysNever) {
+    const said = [answer.roast, answer.note, ...answer.reasons.map((reason) => reason.comment)].join("\n");
+    const slip = said.match(testCase.saysNever);
+    if (slip) { wrong.push(`Santa says "${slip[0]}"`); }
+  }
   if (testCase.verdict && answer.verdict !== testCase.verdict) {
     wrong.push(`verdict is ${answer.verdict}, expected ${testCase.verdict}`);
   }

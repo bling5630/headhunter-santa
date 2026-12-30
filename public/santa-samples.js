@@ -18,7 +18,8 @@
     "",
     "Pay: $4,200 to $4,800 gross a month",
     "Hours: Monday to Friday. One evening event a month, paid as overtime",
-    "Also: free fruit on Tuesdays."
+    "Also: free fruit on Tuesdays.",
+    "Next steps: a 20-minute call, then one interview. You hear from us within a week."
   ].join("\n");
 
   window.SantaSamples = {
@@ -50,7 +51,8 @@
           "",
           "Pay: [monthly salary range?]",
           "Hours: [which days and times?] Evenings and weekends when needed: [how often, and how is it paid?]",
-          "Also: free fruit on Tuesdays."
+          "Also: free fruit on Tuesdays.",
+          "Next steps: [what are the hiring steps?]"
         ].join("\n")
       }
     },
