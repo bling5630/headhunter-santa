@@ -21,7 +21,8 @@
   var voiceNote = document.getElementById("voice-note");
   var status = document.getElementById("status");
 
-  var currentAd = window.SantaSamples.naughty.ad;
+  var GAP = /\[[^\]\n]+\?\]/; // a gap Santa left: a question in square brackets
+  var currentAd = ""; // the box starts empty; the samples are one click away
   var onOpening = true;
   var mode = ""; // "pretend" or "openrouter", told by the server
   var run = 0; // increases on every screen change, so old timers stop
@@ -200,6 +201,23 @@
     return ad.trim().split("\n")[0].length > 80 ? "Your job ad" : titleOf(ad);
   }
 
+  // Every screen that can be drawn again is kept here, so the browser's Back
+  // and Forward buttons move between screens and do not leave the page.
+  var screens = [];
+  var current = -1; // where in `screens` the visitor is now
+  var restoring = false;
+
+  window.addEventListener("popstate", function (event) {
+    var again = event.state && screens[event.state.screen];
+    current = again ? event.state.screen : current;
+    restoring = true;
+    try {
+      if (again) { again(); } else { openingScreen(); }
+    } finally {
+      restoring = false;
+    }
+  });
+
   function show(options) {
     run += 1;
     onOpening = Boolean(options.opening);
@@ -215,9 +233,23 @@
     // Every screen but the first has a way back to the first, whatever happened.
     if (!onOpening) {
       card.prepend(el("p", "links back", button("\u2190 Start again", "link", function () {
-        currentAd = "";
+        // After a problem the ad got no score, so it stays in the box.
+        if (!options.keepAd) { currentAd = ""; }
         openingScreen("box");
       })));
+    }
+    // Waiting screens have no `again`: going back skips them.
+    // `sameScreen`: the screen only changed a little, such as a list one row shorter.
+    if (options.again && !restoring) {
+      if (options.sameScreen && current >= 0) {
+        screens[current] = options.again;
+      } else {
+        screens.push(options.again);
+        current = screens.length - 1;
+        try {
+          history[screens.length === 1 ? "replaceState" : "pushState"]({ screen: current }, "");
+        } catch (error) { /* no history here: the buttons on the page still work */ }
+      }
     }
     if (options.focus !== false) {
       var heading = card.querySelector("h2");
@@ -307,6 +339,7 @@
     box.name = "ad";
     box.rows = 5;
     box.spellcheck = false;
+    box.placeholder = "Paste a job ad here. No ad at hand? Try a sample below.";
     box.setAttribute("aria-labelledby", "ad-heading");
     box.setAttribute("aria-describedby", "ad-short ad-note ad-error");
     box.value = currentAd;
@@ -317,6 +350,8 @@
 
     var ask = el("button", "button main big", "Ask Santa");
     ask.type = "submit";
+
+    var warnedAbout = null; // the text the visitor was already warned about
 
     function load(name) {
       return function () {
@@ -376,25 +411,39 @@
         box.focus();
         return;
       }
+      var open = box.value.match(new RegExp(GAP.source, "g")) || [];
+      if (open.length && warnedAbout !== box.value) {
+        warnedAbout = box.value;
+        error.textContent = (open.length === 1 ? "There is still one [gap]" : "There are still " + open.length + " [gaps]") +
+          " in your ad. Fill " + (open.length === 1 ? "it" : "them") + " in, or press \u201cAsk Santa\u201d again to send it as it is.";
+        var first = GAP.exec(box.value);
+        box.focus();
+        box.setSelectionRange(first.index, first.index + first[0].length);
+        return;
+      }
       currentAd = box.value;
       ask.disabled = true;
       askSanta(currentAd);
     });
 
+    var gap = focusBox === "gap" ? GAP.exec(box.value) : null;
     show({
       mood: "grumpy",
-      says: "Ho ho… oh. A recruiter. Show me your job ad. I have read worse. Probably.",
-      elf: "Psst. Put the salary in!",
+      says: gap
+        ? "Your turn. Every [gap] in square brackets wants a real fact from you. Then ask me again."
+        : "Ho ho… oh. A recruiter. Show me your job ad. I have read worse. Probably.",
+      elf: gap ? "He left you homework." : "Psst. Put the salary in!",
       content: [form],
       opening: true,
-      focus: focusBox !== undefined
+      focus: focusBox !== undefined,
+      again: function () { openingScreen(); }
     });
     if (focusBox === "gap") {
-      var gap = /\[[^\]\n]+\]/.exec(box.value);
       box.focus({ preventScroll: true });
       if (gap) {
+        heading.textContent = "Fill the gaps in your ad";
         box.setSelectionRange(gap.index, gap.index + gap[0].length);
-        status.textContent = "Replace every [gap] with a real fact.";
+        error.textContent = "The first gap is marked. Type over it, then do the next one.";
       }
     }
   }
@@ -572,10 +621,12 @@
   }
 
   // `fromList`: shown again from Santa's list, so nothing new is remembered.
-  function verdictScreen(ad, answer, source, fromList) {
+  // `seen`: drawn again after Back, so the list is not touched a second time.
+  function verdictScreen(ad, answer, source, fromList, seen) {
     var nice = answer.verdict === "nice";
     var title = titleOf(ad);
-    var previous = fromList ? null : remember(title, answer, ad, source);
+    var previous = seen ? seen.previous : fromList ? null : remember(title, answer, ad, source);
+    function again() { verdictScreen(ad, answer, source, fromList, { previous: previous }); }
 
     var reasons = el("ul", "reasons " + answer.verdict);
     answer.reasons.forEach(function (reason) {
@@ -603,7 +654,7 @@
 
     var actions = el("div", "row actions");
     if (answer.rewrite) {
-      actions.append(button("Show me a better ad", "main", function () { betterScreen(answer, source); }));
+      actions.append(button("Show me a better ad", "main", function () { betterScreen(answer, source, again); }));
     } else if (!fromList) {
       actions.append(button("See Santa's list", "main", listScreen));
     }
@@ -620,7 +671,8 @@
         : answer.roast,
       elf: nice ? (answer.score === 8 ? "An " : "A ") + NUMBERS[answer.score] + "! Presents for HR!" : "Coal is ready, boss!",
       voice: true,
-      content: content
+      content: content,
+      again: again
     });
   }
 
@@ -644,7 +696,8 @@
     return el("p", "self-check doubt", "Santa could not read his own version again this time. Check it against your ad.");
   }
 
-  function betterScreen(answer, source) {
+  // `toVerdict` draws the verdict this better version belongs to.
+  function betterScreen(answer, source, toVerdict) {
     var rewrite = answer.rewrite;
     var sample = source === "sample";
     var hasGaps = /\[[^\]\n]+\]/.test(rewrite);
@@ -681,14 +734,19 @@
             }, function () {
               copied.textContent = "This browser blocked copying. Select the text and copy it yourself.";
             });
-          })
+          }),
+          // The verdict is the screen before this one, so this is the same as the browser's Back.
+          toVerdict ? button("Back to the verdict", "", function () {
+            if (current > 0) { history.back(); } else { toVerdict(); }
+          }) : ""
         ]),
         sample ? el("p", "links", button("See a filled-in sample", "link", function () {
           currentAd = window.SantaSamples.nice.ad;
           openingScreen("box");
         })) : "",
         copied
-      ]
+      ],
+      again: function () { betterScreen(answer, source, toVerdict); }
     });
   }
 
@@ -737,7 +795,9 @@
             openingScreen("box");
           })
         ])
-      ]
+      ],
+      keepAd: true,
+      again: function () { problemScreen(problem); }
     });
   }
 
@@ -761,7 +821,7 @@
     }
     actions.append(iconButton("snowman-template", "Delete " + row.title, "Delete", function () {
       saveList(loadList().filter(function (other) { return other.title !== row.title; }));
-      listScreen();
+      listScreen(true);
       status.textContent = "Deleted “" + row.title + "” from the list.";
     }));
     return actions;
@@ -883,11 +943,13 @@
       mood: "kind",
       says: "I did not make these rules up. People who hire for a living did. I only shout them.",
       elf: "He reads a lot, you know.",
-      content: content
+      content: content,
+      again: rulesScreen
     });
   }
 
-  function listScreen() {
+  // `sameScreen`: drawn again after a row was deleted or the list was cleared.
+  function listScreen(sameScreen) {
     var list = loadList();
     var rows = el("ul", "santa-list");
     (list.length ? list : window.SantaSamples.exampleList).forEach(function (row) {
@@ -913,17 +975,31 @@
       button("Judge a new ad", "main", function () { openingScreen("box"); })
     ]);
     if (list.length) {
-      actions.append(button("Clear the list", "", function () {
+      // Clearing cannot be undone, so it takes two clicks on the same button.
+      var sure = false;
+      var clear = button("Clear the list", "", function () {
+        if (!sure) {
+          sure = true;
+          clear.textContent = "Yes, delete all " + list.length;
+          clear.classList.add("danger");
+          status.textContent = "This deletes " + (list.length === 1 ? "the one ad" : "all " + list.length + " ads") +
+            " on your list and cannot be undone. Click the button again to do it.";
+          return;
+        }
         try { localStorage.removeItem(LIST_KEY); } catch (error) { /* nothing stored */ }
-        listScreen();
-      }));
+        listScreen(true);
+        status.textContent = "The list is empty now.";
+      });
+      actions.append(clear);
     }
     content.push(actions);
     show({
       mood: "kind",
       says: "I check it twice. I also remember everything. Especially the ninjas.",
       elf: "I sharpen the pencils.",
-      content: content
+      content: content,
+      again: function () { listScreen(); },
+      sameScreen: sameScreen === true
     });
   }
 
