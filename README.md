@@ -45,6 +45,7 @@ The tests use a pretend AI and a fake gateway. They cost nothing.
 `npm test` never calls the AI. The evals do: they show made-up ads to the real AI and grade the answers with plain code.
 
 - `evals/title_cases.js`: ads whose title and text describe different jobs, plus ads where the title is fine.
+- `evals/rule_cases.js`: ads for the eight rules on the "How Santa judges" screen.
 - `evals/grade.js`: the grader. Its own tests are in `test/title_fit.test.js`.
 - `evals/run.mjs`: the runner. It works only inside the Sprite and costs a few AI calls per case.
 
@@ -91,6 +92,8 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 
 ## Change log
 
+- 2026-12-30: Santa's prompt now scores with eight rules, and a better version ends with a "Next steps:" line: the ad's own hiring steps, or a gap that asks for them. Measured with the evals: 66 of 66 runs passed.
+- 2026-12-30: A reason is now dropped, and the answer kept, when it quotes words the ad does not have, more than one line, or more than 200 characters; more than five reasons are cut to the first five. Before, each of these threw the whole answer away.
 - 2026-12-30: Santa now decides first whether the title of an ad names the job its text describes (new `title_fits` field in the AI's answer, not sent to the page). If it does not, the score is at most 4 and the better version gets a title that fits. Measured with the new evals: 7 of 12 runs passed before, 31 of 31 after.
 - 2026-12-30: The buttons on Santa's list have the words "View" and "Delete" under them.
 - 2026-12-30: The page has link preview tags and a preview picture (`public/img/link_preview.png`), and the server now serves `.png` files. The page on the Sprite is public.

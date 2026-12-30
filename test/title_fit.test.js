@@ -4,9 +4,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { checkAnswer } from "../lib/check_answer.js";
 import { ANSWER_SCHEMA, SYSTEM_PROMPT, WRONG_TITLE_UP_TO } from "../lib/santa_prompt.js";
-import { CASES } from "../evals/title_cases.js";
+import { CASES as TITLE_CASES } from "../evals/title_cases.js";
+import { RULE_CASES } from "../evals/rule_cases.js";
 import { firstLine, grade } from "../evals/grade.js";
 import { AD, GOOD, answer } from "./helpers.js";
+
+const CASES = [...TITLE_CASES, ...RULE_CASES];
 
 test("Santa is asked about the title before the score", () => {
   assert.equal(ANSWER_SCHEMA.required[0], "title_fits");
@@ -35,11 +38,11 @@ test("the page never gets the title_fits field", () => {
 });
 
 test("every eval case is complete and uses a made-up ad", () => {
-  assert.ok(CASES.length >= 6);
+  assert.ok(TITLE_CASES.length >= 6 && RULE_CASES.length >= 6);
   assert.equal(new Set(CASES.map((c) => c.name)).size, CASES.length);
   for (const c of CASES) {
     assert.match(c.name, /^[a-z_]+$/);
-    assert.ok(["wrong", "fine"].includes(c.title), c.name);
+    assert.ok(["wrong", "fine", "any"].includes(c.title), c.name);
     assert.ok(c.ad.length > 100 && c.ad.length <= 10000, c.name);
     assert.ok(c.rewriteTitle instanceof RegExp && c.rewriteNever instanceof RegExp, c.name);
     assert.match(c.ad, /made-up/, `${c.name} must say that it is made up`);
@@ -75,6 +78,9 @@ test("the grader leaves a fitting title alone and flags a false alarm", () => {
   assert.deepEqual(grade(fine, nice), []);
   assert.deepEqual(grade(fine, { ...nice, reasons: [{ quote: "Recruitment Lead", comment: "The title does not match the text." }] }),
     ['complains about a title that is fine: "The title does not match the text."']);
+
+  assert.deepEqual(grade(fine, { ...nice, reasons: [{ quote: "", comment: "Seven years do not fit a junior job." }] }), [],
+    "a comment about the demands is not a complaint about the title");
 
   const none = CASES.find((c) => c.name === "recruiting_ad_without_title");
   assert.deepEqual(grade(none, { score: 4, verdict: "naughty", reasons: [{ quote: "", comment: "No pay." }],

@@ -17,9 +17,19 @@ export function grade(testCase, answer) {
     if (answer.verdict !== "naughty") { wrong.push(`verdict is ${answer.verdict}, expected naughty`); }
   }
   if (testCase.title === "fine") {
-    const complaint = answer.reasons.find((reason) =>
+    // Only a comment about the title counts: "7 years do not fit a junior job" is about the demands.
+    const complaint = answer.reasons.find((reason) => /title|first line/i.test(reason.comment) &&
       /(?:does not|doesn't|do not|don't) (?:match|fit)|mismatch|different job|another job|wrong title/i.test(reason.comment));
     if (complaint) { wrong.push(`complains about a title that is fine: "${complaint.comment}"`); }
+  }
+  if (testCase.reasonSays && !answer.reasons.some((reason) => testCase.reasonSays.test(reason.comment))) {
+    wrong.push(`no reason matches ${testCase.reasonSays}`);
+  }
+  if (testCase.verdict && answer.verdict !== testCase.verdict) {
+    wrong.push(`verdict is ${answer.verdict}, expected ${testCase.verdict}`);
+  }
+  if (testCase.rewriteHas && answer.rewrite && !testCase.rewriteHas.test(answer.rewrite)) {
+    wrong.push(`the better version has nothing that matches ${testCase.rewriteHas}`);
   }
   if (testCase.minScore !== undefined && answer.score < testCase.minScore) {
     wrong.push(`score is ${answer.score}, expected at least ${testCase.minScore}`);

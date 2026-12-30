@@ -10,7 +10,7 @@ test("fields, types, lengths and score must be exactly right", () => {
   assert.deepEqual(checkAnswer(answer(), AD), GOOD);
   for (const changes of [{ score: "2" }, { score: 2.5 }, { score: -1 }, { score: 11 }, { score: null }, { score: 6 }, { verdict: "nice" },
     { verdict: "maybe" }, { roast: "" }, { roast: 5 }, { roast: "x".repeat(321) }, { roast: "a\nb" }, { roast: "a\u202eb" }, { roast: "a\u0007" },
-    { note: "x".repeat(61) }, { reasons: [] }, { reasons: "x" }, { reasons: Array(6).fill(GOOD.reasons[0]) }, { reasons: [null] },
+    { note: "x".repeat(61) }, { reasons: [] }, { reasons: "x" }, { reasons: Array(9).fill(GOOD.reasons[0]) }, { reasons: [null] },
     { reasons: [{ quote: "Rock star" }] }, { reasons: [{ ...GOOD.reasons[0], extra: 1 }] }, { reasons: [{ quote: "Rock star", comment: "" }] },
     { rewrite: "" }, { rewrite: "Only a title" }, { rewrite: null }, { rewrite: `T\n${"x".repeat(4000)}` }]) { refused(changes); }
   const { note, ...missing } = GOOD;
@@ -68,4 +68,24 @@ test("a repaired version passes every check of the first one, or is refused", ()
     JSON.stringify({ rewrite: fixed, score: 10 })]) {
     assert.throws(() => checkFix(raw, GOOD, AD), { code: "bad_answer" }, String(raw));
   }
+});
+
+test("a few reasons too many are cut to the first five", () => {
+  const six = [...Array(5).fill(GOOD.reasons[0]), { quote: "", comment: "The sixth." }];
+  assert.deepEqual(checkAnswer(answer({ reasons: six }), AD).reasons, Array(5).fill(GOOD.reasons[0]));
+  // The ones that are cut are not checked: only what is shown has to be true.
+  const badSixth = [...Array(5).fill(GOOD.reasons[0]), { quote: "not in the ad", comment: "x" }];
+  assert.equal(checkAnswer(answer({ reasons: badSixth }), AD).reasons.length, 5);
+});
+
+test("a reason that quotes words the ad does not have is dropped", () => {
+  const made = { quote: "Next steps", comment: "The ad does not say what happens after applying." };
+  assert.deepEqual(checkAnswer(answer({ reasons: [GOOD.reasons[0], made] }), AD).reasons, [GOOD.reasons[0]]);
+  assert.deepEqual(checkAnswer(answer({ score: 8, verdict: "nice", reasons: [made], rewrite: "" }), AD).reasons, []);
+  const twoLines = { quote: "Rock star wanted! 10 years of experience.\nCompetitive salary.", comment: "Two lines." };
+  assert.deepEqual(checkAnswer(answer({ reasons: [GOOD.reasons[0], twoLines] }), AD).reasons, [GOOD.reasons[0]]);
+  const tooLong = { quote: "x".repeat(201), comment: "Too long." };
+  assert.deepEqual(checkAnswer(answer({ reasons: [GOOD.reasons[0], tooLong] }), AD).reasons, [GOOD.reasons[0]]);
+  // A naughty verdict needs at least one reason that holds.
+  assert.throws(() => checkAnswer(answer({ reasons: [made] }), AD), { code: "bad_answer" });
 });

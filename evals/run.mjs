@@ -7,14 +7,20 @@
 import { createOpenRouterBrain } from "../lib/brain_openrouter.js";
 import { judgeAndCheck } from "../lib/santa_agent.js";
 import { readSettings } from "../lib/settings.js";
-import { CASES } from "./title_cases.js";
+import { CASES as TITLE_CASES } from "./title_cases.js";
+import { RULE_CASES } from "./rule_cases.js";
 import { firstLine, grade } from "./grade.js";
 
 const times = Number(process.argv[2] || 2);
 const only = process.argv[3] || "";
 const settings = readSettings({ ...process.env, SANTA_BRAIN: "openrouter", SANTA_ORIGIN: process.env.SANTA_ORIGIN || "https://example.invalid" });
-const brain = createOpenRouterBrain({ model: settings.model });
+const real = createOpenRouterBrain({ model: settings.model });
+// Keeps what the AI last said, so a rejected answer can be shown.
+let lastSaid = "";
+const keep = (step) => async (...args) => { lastSaid = await real[step](...args); return lastSaid; };
+const brain = { mode: real.mode, ask: keep("ask"), review: keep("review"), fix: keep("fix") };
 
+const CASES = [...TITLE_CASES, ...RULE_CASES];
 let failed = 0, total = 0, noAnswer = 0;
 for (const testCase of CASES.filter((c) => c.name.includes(only))) {
   for (let turn = 1; turn <= times; turn++) {
@@ -36,7 +42,7 @@ for (const testCase of CASES.filter((c) => c.name.includes(only))) {
     } catch (error) {
       failed += 1;
       noAnswer += 1; // the visitor would see an error screen
-      line = `FAIL  ${testCase.name} #${turn}  no answer: ${error.code || error.message}`;
+      line = `FAIL  ${testCase.name} #${turn}  no answer: ${error.code || error.message}\n        the AI said: ${lastSaid}`;
     }
     console.log(line);
   }
