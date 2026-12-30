@@ -16,7 +16,8 @@ export const GOOD = {
   rewrite: "Office Manager\n\nYou have 10 years of experience.\nPay: [monthly salary range?]\nAlso: free fruit on Tuesdays."
 };
 
-export const answer = (changes = {}) => JSON.stringify({ ...GOOD, ...changes });
+// What the AI sends has one more field than what the page gets: title_fits.
+export const answer = (changes = {}) => JSON.stringify({ title_fits: true, ...GOOD, ...changes });
 
 export function temporaryDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "santa-test-"));
