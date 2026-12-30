@@ -92,6 +92,7 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 
 ## Change log
 
+- 2026-12-30: The two-column page sizes itself to the window (74% to 135%, by window height and width, with the CSS `zoom` property; a browser without it stays at 100%). The string of lights on the job ad window no longer lets the page scroll sideways.
 - 2026-12-30: Less scrolling: the opening page fits one screen (shorter ad box, the privacy note folded to one line that opens on a click), Santa stays in view beside a long window, a new screen starts at its top, and the fireplace follows the content with no fixed gap.
 - 2026-12-30: Design: the privacy note is a gift tag ("The elves' small print"), the heading and the four links on the opening page have Santa's style, the job ad window has the header's string of lights, and the wall by the fireplace has stockings, a wreath and a note from Santa. The privacy note says the same as before.
 - 2026-12-30: New screen "How Santa judges": his eight rules and the pages they come from. The list of rules and sources is in `public/app.js`.
