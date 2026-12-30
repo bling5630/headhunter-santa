@@ -93,6 +93,7 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 
 ## Change log
 
+- 2026-12-30: Santa is told not to open his roasts with "Ho ho", "Well, well" or "Nice try", and not to close on stock advice. The grader flags these phrases in every eval case. Measured: 88 of 90 runs passed (one "Ho ho", one run without an answer).
 - 2026-12-30: Polish after a second walk through the live site: the waiting counter is readable, the privacy note says exactly what is sent, a folded verdict says how many marked parts are hidden and a click on a reason shows its words in the ad, all labels in a better version are bold, and the link preview picture is new.
 - 2026-12-30: From visitor feedback on long ads: the candy cane sits right under "Santa is reading…", a long ad is folded to its first lines on the waiting and verdict screens, the buttons under a long better version stay at the bottom edge of the window, and a "Clear the box" link empties the box.
 - 2026-12-30: "Last time" now compares only tries of the same ad (same title, or the better version the visitor is filling in); an unrelated earlier ad is no longer sent to the AI. Santa no longer calls the visitor by a job title or repeats a person's name from the text. The two samples have a "Next steps" line. New eval cases in `evals/voice_cases.js`; 72 of 72 runs passed.

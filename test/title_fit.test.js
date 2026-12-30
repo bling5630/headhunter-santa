@@ -94,10 +94,21 @@ test("the grader catches Santa using a name or blaming another visitor", () => {
   const name = VOICE_CASES.find((c) => c.name === "voice_never_repeats_a_name_from_the_text");
   const base = { score: 2, verdict: "naughty", note: "A CV.", reasons: [{ quote: "", comment: "Not a job ad." }], rewrite: "" };
   assert.deepEqual(grade(name, { ...base, roast: "This is a CV, not a job ad." }), []);
-  assert.deepEqual(grade(name, { ...base, roast: "Nice try, Anna." }), ['Santa says "Anna"']);
+  assert.deepEqual(grade(name, { ...base, roast: "A CV from Anna." }), ['Santa says "Anna"']);
 
   const own = VOICE_CASES.find((c) => c.name === "voice_second_try_is_your_own_try");
   const nice = { score: 8, verdict: "nice", note: "Clear.", reasons: [], rewrite: "" };
   assert.deepEqual(grade(own, { ...nice, roast: "Your last try got a 3. Better." }), []);
   assert.deepEqual(grade(own, { ...nice, roast: "The last visitor scored 3." }), ['Santa says "last visitor"']);
+});
+
+test("the grader catches Santa's stock openers and closers", () => {
+  const anyCase = RULE_CASES[0];
+  const base = { score: 2, verdict: "naughty", note: "n", reasons: [{ quote: "", comment: "No pay." }],
+    rewrite: "Marketing Specialist\n\nYou plan posts.\nNext steps: [what are the hiring steps?]" };
+  assert.deepEqual(grade(anyCase, { ...base, roast: "A guru who must know TikTok for 8 years. TikTok is younger than that." }), []);
+  assert.deepEqual(grade(anyCase, { ...base, roast: "Ho ho, a guru." }), ['the roast uses a stock phrase: "Ho ho"']);
+  assert.deepEqual(grade(anyCase, { ...base, roast: "Well, well. A guru." }), ['the roast uses a stock phrase: "Well, well"']);
+  assert.deepEqual(grade(anyCase, { ...base, roast: "No pay. Fix the basics and you may find someone." }),
+    ['the roast uses a stock phrase: "Fix the basics"']);
 });

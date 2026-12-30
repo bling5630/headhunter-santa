@@ -6,8 +6,13 @@ export function firstLine(text) {
   return (text.split("\n").map((line) => line.trim()).find(Boolean) || "");
 }
 
+// Santa's stock phrases: they make every roast sound the same.
+const STOCK = /^\s*(?:ho,?\s*ho|well,?\s*well|nice try)\b|fix the basics/i;
+
 export function grade(testCase, answer) {
   const wrong = [];
+  const stock = (answer.roast || "").match(STOCK);
+  if (stock) { wrong.push(`the roast uses a stock phrase: "${stock[0].trim()}"`); }
   const adTitle = firstLine(testCase.ad);
   const aboutTitle = answer.reasons.filter((reason) =>
     SAYS_MISMATCH.test(reason.comment) || (reason.quote && adTitle.includes(reason.quote) && reason.quote.length > 3));
