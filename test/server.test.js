@@ -219,7 +219,7 @@ test("only files in public/ are served, however the path is written", async (t) 
     assert.equal((await s.request("GET", url)).status, 404, url);
   }
   const types = { "/": "text/html", "/index.html": "text/html", "/app.js": "text/javascript", "/style.css": "text/css",
-    "/img/knit-red.svg": "image/svg+xml", "/fonts/ComicNeue-Bold.ttf": "font/ttf" };
+    "/img/knit-red.svg": "image/svg+xml", "/img/link_preview.png": "image/png", "/fonts/ComicNeue-Bold.ttf": "font/ttf" };
   for (const [url, type] of Object.entries(types)) {
     const reply = await s.request("GET", url + "?x=1");
     assert.equal(reply.status, 200);

@@ -77,6 +77,7 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 
 ## Change log
 
+- 2026-12-30: The page has link preview tags and a preview picture (`public/img/link_preview.png`), and the server now serves `.png` files. The page on the Sprite is public.
 - 2026-12-29: Every screen except the first has a "Start again" button that goes back to the first one.
 - 2026-12-29: Santa now reads his own better version again and takes out what he made up (`lib/santa_agent.js`). The answer of `POST /api/judge` has a new `check` field next to `mode` and `answer`.
 - 2026-12-28: Text that is not a job ad now gets Santa's verdict. Before, the server refused his answer because it had no better ad.
