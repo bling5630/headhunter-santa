@@ -35,7 +35,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .music[aria-pressed="true"] .music-slash { display: none; }
 
 /* Layout */
-.stage { width: 100%; max-width: 1240px; margin: 0 auto; padding: 38px 38px 40px; display: grid; grid-template-columns: minmax(0, 485fr) minmax(0, 641fr); gap: 38px; align-items: start; min-height: 766px; }
+.stage { width: 100%; max-width: 1240px; margin: 0 auto; padding: 24px 38px 20px; display: grid; grid-template-columns: minmax(0, 485fr) minmax(0, 641fr); gap: 38px; align-items: start; }
 
 /* Santa's bubble */
 .bubble { position: relative; background: #fff; border: 4px solid var(--ink); border-radius: 28px; padding: 20px 24px 15px; margin-bottom: 36px; }
@@ -72,9 +72,9 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .status { color: #fff; font-weight: 700; }
 .status:not(:empty) { margin-top: 20px; }
 
-.ad-box { display: block; width: 100%; height: 289px; margin-top: 17px; padding: 15px 16px; font: 400 18px/28px var(--text); color: var(--ink); background: #fff; border: 3px dashed var(--green); border-radius: 10px; resize: vertical; }
+.ad-box { display: block; width: 100%; height: 170px; margin-top: 12px; padding: 15px 16px; font: 400 18px/28px var(--text); color: var(--ink); background: #fff; border: 3px dashed var(--green); border-radius: 10px; resize: vertical; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 18px; }
-.ask { gap: 10px 16px; margin-bottom: 5px; }
+.ask { gap: 10px 16px; margin: 12px 0 2px; }
 .aside { display: inline-flex; align-items: center; gap: 6px; transform: rotate(-3deg); }
 .aside-words { font: 700 25px/1.1 var(--fancy); color: var(--red); }
 .scribble-arrow { width: 46px; height: 30px; fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -86,7 +86,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .card-lights { position: absolute; left: 0; top: 1px; width: 787px; height: 24.6px; }
 .label-sign { display: inline-block; padding: 9px 22px 10px; background: var(--yellow); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 5px 0 var(--ink); font: 700 20px/1.2 var(--text); }
 .links.scribbles { gap: 2px 13px; margin-top: 6px; }
-.links.scribbles .button.link { min-height: 40px; font: 700 21px/1.1 var(--fancy); text-decoration-thickness: 2px; text-underline-offset: 5px; transform: rotate(-2deg); transition: transform .15s ease-out; }
+.links.scribbles .button.link { min-height: 34px; font: 700 21px/1.1 var(--fancy); text-decoration-thickness: 2px; text-underline-offset: 5px; transform: rotate(-2deg); transition: transform .15s ease-out; }
 .links.scribbles .button.link:nth-child(even) { transform: rotate(1.5deg); }
 .links.scribbles .button.link:hover { transform: rotate(0) scale(1.06); }
 /* The colours of the tree: its green and three of its baubles. The words use a
@@ -96,9 +96,18 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .links.scribbles .button.link:nth-child(2) { color: #0b6a3c; --bauble: #46a04c; }
 .links.scribbles .button.link:nth-child(3) { color: #166fae; --bauble: #7fd0ff; }
 .links.scribbles .button.link:nth-child(4) { color: #7446c9; --bauble: #c9a6ff; }
-.elf-tag { position: relative; margin: 18px 0 14px 6px; padding: 10px 16px 12px 34px; background: #fff3c4; border: 2px dashed var(--red); border-radius: 12px 12px 12px 4px; box-shadow: 4px 5px 0 #e7cfa0; transform: rotate(-.6deg); font-size: 16px; line-height: 1.4; }
+.elf-tag { position: relative; margin: 10px 0 8px 6px; padding: 8px 16px 9px 34px; background: #fff3c4; border: 2px dashed var(--red); border-radius: 12px 12px 12px 4px; box-shadow: 4px 5px 0 #e7cfa0; transform: rotate(-.6deg); font-size: 16px; line-height: 1.4; }
 .snowflake { position: absolute; left: 8px; top: 9px; width: 22px; height: 22px; fill: none; stroke: #2f9be0; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.elf-tag-title { display: block; font: 700 22px/1.15 var(--fancy); color: var(--green); margin-bottom: 3px; }
+.elf-tag summary { list-style: none; cursor: pointer; border-radius: 6px; }
+.elf-tag summary::-webkit-details-marker { display: none; }
+.elf-tag-short { margin-right: 6px; }
+.elf-tag-more { font-weight: 700; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.elf-tag[open] .elf-tag-more { display: none; }
+.elf-tag[open] .elf-tag-short { display: none; }
+.elf-tag > p { margin-top: 2px; }
+/* On a wide screen Santa stays in view while a long window scrolls beside him. */
+@media (min-width: 900px) and (min-height: 660px) { .santa-side { position: sticky; top: 14px; } }
+.elf-tag-title { display: block; font: 700 22px/1.15 var(--fancy); color: var(--green); margin-bottom: 1px; }
 .links { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 2px; }
 .error { color: #a50f22; font-weight: 700; }
 .error:not(:empty) { margin-top: 10px; }

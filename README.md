@@ -92,6 +92,7 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 
 ## Change log
 
+- 2026-12-30: Less scrolling: the opening page fits one screen (shorter ad box, the privacy note folded to one line that opens on a click), Santa stays in view beside a long window, a new screen starts at its top, and the fireplace follows the content with no fixed gap.
 - 2026-12-30: Design: the privacy note is a gift tag ("The elves' small print"), the heading and the four links on the opening page have Santa's style, the job ad window has the header's string of lights, and the wall by the fireplace has stockings, a wreath and a note from Santa. The privacy note says the same as before.
 - 2026-12-30: New screen "How Santa judges": his eight rules and the pages they come from. The list of rules and sources is in `public/app.js`.
 - 2026-12-30: Santa's prompt now scores with eight rules, and a better version ends with a "Next steps:" line: the ad's own hiring steps, or a gap that asks for them. Measured with the evals: 66 of 66 runs passed.

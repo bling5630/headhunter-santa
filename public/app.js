@@ -76,6 +76,13 @@
       " to OpenRouter and the company that runs the AI model. So keep names, phone numbers and other personal data off the sleigh.";
   }
 
+  // The same notice in one line. The full text opens under it.
+  function privacyShort() {
+    if (mode === "openrouter") { return "Your ad flies to OpenRouter and Anthropic. No personal data, please."; }
+    return (mode === "pretend" ? "Pretend mode: the real AI is off. " : "Ads fly to OpenRouter and an AI company. ") +
+      "No personal data, please.";
+  }
+
   // ---------- Santa's list (this browser only) ----------
 
   function isText(value) { return typeof value === "string"; }
@@ -218,8 +225,11 @@
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
       }
-      if (window.matchMedia("(max-width: 899px)").matches) {
-        document.getElementById("stage").scrollIntoView({ block: "start" });
+      // A new screen starts at its top. On a phone always; on a wide screen
+      // only if the visitor had scrolled past the top of the stage.
+      var stage = document.getElementById("stage");
+      if (window.matchMedia("(max-width: 899px)").matches || stage.getBoundingClientRect().top < 0) {
+        stage.scrollIntoView({ block: "start" });
       }
     }
     return run;
@@ -295,10 +305,10 @@
     var box = el("textarea", "ad-box");
     box.id = "ad";
     box.name = "ad";
-    box.rows = 9;
+    box.rows = 5;
     box.spellcheck = false;
     box.setAttribute("aria-labelledby", "ad-heading");
-    box.setAttribute("aria-describedby", "ad-note ad-error");
+    box.setAttribute("aria-describedby", "ad-short ad-note ad-error");
     box.value = currentAd;
 
     var error = el("p", "error");
@@ -330,7 +340,14 @@
       "M3.800 10.200l3.400-.900-.900-3.400M20.200 13.800l-3.400.900.900 3.400" +
       "M3.800 13.800l3.400.900-.900 3.400M20.200 10.200l-3.400-.900.900-3.400");
     flake.append(arms);
-    var tag = el("div", "elf-tag", [flake, el("strong", "elf-tag-title", "The elves\u2019 small print"), note]);
+    // Closed, the tag shows the notice in one line. A click opens the full text.
+    var short = el("span", "elf-tag-short", privacyShort());
+    short.id = "ad-short";
+    var tag = el("details", "elf-tag", [
+      el("summary", "", [flake, el("strong", "elf-tag-title", "The elves\u2019 small print"), short,
+        el("span", "elf-tag-more", "Read it all")]),
+      note
+    ]);
 
     form.append(
       heading,
@@ -1015,5 +1032,7 @@
     mode = data.mode;
     var note = document.getElementById("ad-note");
     if (note) { note.textContent = privacyNote(); }
+    var short = document.getElementById("ad-short");
+    if (short) { short.textContent = privacyShort(); }
   }).catch(function () { /* the note already gives the careful version */ });
 })();
