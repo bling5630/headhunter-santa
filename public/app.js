@@ -67,13 +67,13 @@
 
   function privacyNote() {
     if (mode === "openrouter") {
-      return "Your ad goes to OpenRouter and to Anthropic, the company running the model. " +
-        "So does the title and score of your last ad. Please don't paste personal data.";
+      return "Santa's brain is rented. Your ad flies to OpenRouter and to Anthropic, who run the AI model. " +
+        "So does the title and score of your last ad. So keep names, phone numbers and other personal data off the sleigh.";
     }
     return (mode === "pretend"
       ? "Pretend mode: the real AI is off, so answers to your own ads are only pretend. Once it is on, "
-      : "") + (mode ? "ads go" : "Ads go") +
-      " to OpenRouter and the company running the model. Please don't paste personal data.";
+      : "") + (mode ? "ads fly" : "Ads fly") +
+      " to OpenRouter and the company that runs the AI model. So keep names, phone numbers and other personal data off the sleigh.";
   }
 
   // ---------- Santa's list (this browser only) ----------
@@ -290,7 +290,7 @@
 
   function openingScreen(focusBox) {
     var form = el("form");
-    var heading = el("h2", "", "Put your job ad here");
+    var heading = el("h2", "label-sign", "Put your job ad here");
     heading.id = "ad-heading";
     var box = el("textarea", "ad-box");
     box.id = "ad";
@@ -316,16 +316,29 @@
       };
     }
 
-    var note = el("p", "note", privacyNote());
+    var note = el("p", "", privacyNote());
     note.id = "ad-note";
+    // The privacy note, written as a gift tag from the elves.
+    var flake = document.createElementNS(SVG, "svg");
+    flake.setAttribute("viewBox", "0 0 24 24");
+    flake.setAttribute("class", "snowflake");
+    flake.setAttribute("aria-hidden", "true");
+    var arms = document.createElementNS(SVG, "path");
+    // Three lines through the middle, each with a small "v" near both ends.
+    arms.setAttribute("d", "M12 2v20M3.300 7l17.400 10M3.300 17l17.400-10" +
+      "M9.500 4l2.500 2.500L14.500 4M9.500 20l2.500-2.500 2.500 2.500" +
+      "M3.800 10.200l3.400-.900-.900-3.400M20.200 13.800l-3.400.900.900 3.400" +
+      "M3.800 13.800l3.400.900-.900 3.400M20.200 10.200l-3.400-.900.900-3.400");
+    flake.append(arms);
+    var tag = el("div", "elf-tag", [flake, el("strong", "elf-tag-title", "The elves\u2019 small print"), note]);
 
     form.append(
       heading,
       box,
       error,
-      el("div", "row ask", [ask, el("span", "aside", "He is honest. You may cry.")]),
-      note,
-      el("p", "links", [
+      el("div", "row ask", [ask, warning()]),
+      tag,
+      el("p", "links scribbles", [
         button("Naughty sample", "link", load("naughty")),
         button("Nice sample", "link", load("nice")),
         button("Santa's list", "link", function () { currentAd = box.value; listScreen(); }),
@@ -508,6 +521,37 @@
     line.setAttribute("d", "M3 11h45M36 3l12 8-12 8");
     svg.append(line);
     return svg;
+  }
+
+  // The warning next to the "Ask Santa" button: a scribble with a curly arrow
+  // that points at the button, and a tiny Krampus after the last word.
+  function warning() {
+    var svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 46 30");
+    svg.setAttribute("class", "scribble-arrow");
+    svg.setAttribute("aria-hidden", "true");
+    var line = document.createElementNS(SVG, "path");
+    line.setAttribute("d", "M43 6C32 0 22 4 26 12c3 6 11 2 7-4C28 1 12 6 5 19M4 9l1 10 10-3");
+    svg.append(line);
+    // A tiny Krampus, Santa's grumpy rival, sticking his tongue out.
+    var krampus = document.createElementNS(SVG, "svg");
+    krampus.setAttribute("viewBox", "0 0 28 30");
+    krampus.setAttribute("class", "krampus");
+    krampus.setAttribute("aria-hidden", "true");
+    [
+      ["M8 10C3 8 2 4 4 1c2 3 4 4 7 5zM20 10c5-2 6-6 4-9-2 3-4 4-7 5z", "#ffe9a8"],      // horns
+      ["M14 6c6 0 10 4 10 10s-4 10-10 10S4 22 4 16 8 6 14 6z", "#8a4b2a"],                 // head
+      ["M3 15l-2.500 3 4 1zM25 15l2.500 3-4 1z", "#8a4b2a"],                                  // ears
+      ["M9 14.500a1.700 1.700 0 1 0 3.400 0a1.700 1.700 0 1 0-3.400 0zM15.600 14.500a1.700 1.700 0 1 0 3.400 0a1.700 1.700 0 1 0-3.400 0z", "#ffd23f"], // eyes
+      ["M7.500 11l5 2M20.500 11l-5 2M8.500 19.500c3.500 3 7.500 3 11 0", "none"],                // brows and grin
+      ["M12.500 21.500c0 4 .800 7 2 7s2-3 1.500-7z", "#e8243c"]                                // tongue
+    ].forEach(function (part) {
+      var path = document.createElementNS(SVG, "path");
+      path.setAttribute("d", part[0]);
+      path.setAttribute("fill", part[1]);
+      krampus.append(path);
+    });
+    return el("span", "aside", [svg, el("span", "aside-words", "He is honest. You may cry."), krampus]);
   }
 
   // `fromList`: shown again from Santa's list, so nothing new is remembered.
@@ -930,16 +974,17 @@
 
   // ---------- Fairy lights ----------
 
-  (function lights() {
-    var svg = document.getElementById("lights");
+  // One design for both strings: a wire that hangs in loops, a bulb at the
+  // bottom of every loop, four colours that blink in turn.
+  function stringOfLights(svg, loops) {
     var colours = ["#ffd23f", "#ff4fa0", "#58c4ff", "#7ddb57"];
     var wire = document.createElementNS(SVG, "path");
     var d = "M0 6";
-    for (var i = 0; i < 32; i += 1) { d += "q40 " + (i % 2 ? 44 : 26) + " 80 0"; }
+    for (var i = 0; i < loops; i += 1) { d += "q40 " + (i % 2 ? 44 : 26) + " 80 0"; }
     wire.setAttribute("d", d);
     wire.setAttribute("class", "wire");
     svg.append(wire);
-    for (i = 0; i < 32; i += 1) {
+    for (i = 0; i < loops; i += 1) {
       var bulb = document.createElementNS(SVG, "circle");
       bulb.setAttribute("cx", String(40 + i * 80));
       bulb.setAttribute("cy", i % 2 ? "36" : "27");
@@ -948,6 +993,18 @@
       bulb.setAttribute("class", "bulb blink-" + (i % 4));
       svg.append(bulb);
     }
+  }
+
+  stringOfLights(document.getElementById("lights"), 32);
+
+  // The same string, smaller, along the top edge of the job ad window.
+  (function cardLights() {
+    var svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 1920 60");
+    svg.setAttribute("class", "card-lights");
+    svg.setAttribute("aria-hidden", "true");
+    stringOfLights(svg, 24);
+    card.before(el("div", "card-lights-box", svg));
   })();
 
   openingScreen();

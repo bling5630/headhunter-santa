@@ -92,6 +92,7 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 
 ## Change log
 
+- 2026-12-30: Design: the privacy note is a gift tag ("The elves' small print"), the heading and the four links on the opening page have Santa's style, the job ad window has the header's string of lights, and the wall by the fireplace has stockings, a wreath and a note from Santa. The privacy note says the same as before.
 - 2026-12-30: New screen "How Santa judges": his eight rules and the pages they come from. The list of rules and sources is in `public/app.js`.
 - 2026-12-30: Santa's prompt now scores with eight rules, and a better version ends with a "Next steps:" line: the ad's own hiring steps, or a gap that asks for them. Measured with the evals: 66 of 66 runs passed.
 - 2026-12-30: A reason is now dropped, and the answer kept, when it quotes words the ad does not have, more than one line, or more than 200 characters; more than five reasons are cut to the first five. Before, each of these threw the whole answer away.
