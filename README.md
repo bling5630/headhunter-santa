@@ -112,3 +112,7 @@ The Sprite's `http` service runs `node server.js` in that folder with the settin
 - 2026-12-29: Santa now reads his own better version again and takes out what he made up (`lib/santa_agent.js`). The answer of `POST /api/judge` has a new `check` field next to `mode` and `answer`.
 - 2026-12-28: Text that is not a job ad now gets Santa's verdict. Before, the server refused his answer because it had no better ad.
 - 2026-12-27: Santa's list got an ornament button (show the verdict again) and a snowman button (delete the row). The list now also keeps each ad and Santa's answer in the browser.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
